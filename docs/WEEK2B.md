@@ -5,7 +5,7 @@
 | Piece | File |
 |---|---|
 | Permission model + ordering rules (pure) | `lib/domain/permissions/permission_plan.dart` |
-| OS gateway (geolocator + permission_handler) | `lib/platform/permission_gateway.dart` |
+| OS gateway (geolocator + a MethodChannel for motion/notifications) | `lib/platform/permission_gateway.dart`, `android/.../MainActivity.kt` |
 | Foreground service wrapper + notification copy | `lib/platform/foreground_tracking_service.dart` |
 | Live permission state | `lib/features/permissions/permission_controller.dart` |
 | Permissions step with live status + per-card grant | `lib/features/onboarding/steps/permissions_step.dart` |

@@ -1,12 +1,14 @@
-import 'dart:io' show Platform;
-
+import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:permission_handler/permission_handler.dart' as ph;
 
 import '../domain/permissions/permission_plan.dart';
 
-/// The only place that talks to the OS permission APIs. Everything else works
-/// against this interface, so the whole flow can be tested with a fake.
+/// The only place that talks to the OS permission APIs.
+///
+/// Location comes from geolocator; motion and notification permission come from
+/// a small platform channel implemented in `MainActivity.kt`, because the
+/// permission_handler Android package does not compile against this project's
+/// Gradle/Kotlin toolchain.
 abstract class PermissionGateway {
   Future<PermissionSnapshot> snapshot();
 
@@ -18,7 +20,10 @@ abstract class PermissionGateway {
 }
 
 class PlatformPermissionGateway implements PermissionGateway {
-  bool get _isAndroid => Platform.isAndroid;
+  PlatformPermissionGateway({MethodChannel? channel})
+      : _channel = channel ?? const MethodChannel('milelog/permissions');
+
+  final MethodChannel _channel;
 
   @override
   Future<PermissionSnapshot> snapshot() async {
@@ -38,24 +43,18 @@ class PlatformPermissionGateway implements PermissionGateway {
         ..add(PermissionKind.backgroundLocation);
     }
 
-    // Activity recognition is Android-only; iOS uses motion, which has no
-    // runtime dialog and no permission_handler status.
-    if (_isAndroid) {
-      final activity = await ph.Permission.activityRecognition.status;
-      if (activity.isGranted || activity.isLimited) {
+    try {
+      final status = await _channel.invokeMapMethod<String, bool>('status');
+      if (status?['activityRecognition'] == true) {
         granted.add(PermissionKind.activityRecognition);
-      } else if (activity.isPermanentlyDenied) {
-        denied.add(PermissionKind.activityRecognition);
       }
-    } else {
-      granted.add(PermissionKind.activityRecognition);
-    }
-
-    final notifications = await ph.Permission.notification.status;
-    if (notifications.isGranted || notifications.isLimited) {
-      granted.add(PermissionKind.notifications);
-    } else if (notifications.isPermanentlyDenied) {
-      denied.add(PermissionKind.notifications);
+      if (status?['notifications'] == true) {
+        granted.add(PermissionKind.notifications);
+      }
+    } on MissingPluginException {
+      // Non-Android host (or a widget test): assume nothing is granted.
+    } on PlatformException {
+      // Same.
     }
 
     return PermissionSnapshot(granted: granted, permanentlyDenied: denied);
@@ -72,21 +71,22 @@ class PlatformPermissionGateway implements PermissionGateway {
       case PermissionKind.backgroundLocation:
         // Android 11+ refuses to show "Allow all the time" in a dialog; the
         // only honest path is the system settings page.
-        if (_isAndroid) {
-          await Geolocator.openAppSettings();
-          return (await Geolocator.checkPermission()) == LocationPermission.always;
-        }
-        final result = await Geolocator.requestPermission();
-        return result == LocationPermission.always;
+        await Geolocator.openAppSettings();
+        return (await Geolocator.checkPermission()) == LocationPermission.always;
 
       case PermissionKind.activityRecognition:
-        if (!_isAndroid) return true;
-        final status = await ph.Permission.activityRecognition.request();
-        return status.isGranted || status.isLimited;
-
       case PermissionKind.notifications:
-        final status = await ph.Permission.notification.request();
-        return status.isGranted || status.isLimited;
+        try {
+          return await _channel.invokeMethod<bool>(
+                'request',
+                {'kind': kind.name},
+              ) ??
+              false;
+        } on MissingPluginException {
+          return false;
+        } on PlatformException {
+          return false;
+        }
     }
   }
 
