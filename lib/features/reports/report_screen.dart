@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format.dart';
 import '../../core/theme.dart';
+import '../../app/providers.dart';
 import '../../domain/reports/report_models.dart';
+import '../trips/trip_geocoding.dart';
 import 'report_controller.dart';
 
 class ReportScreen extends ConsumerStatefulWidget {
@@ -63,7 +65,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
               children: [
                 Expanded(
                   child: FilledButton.icon(
-                    onPressed: _busy ? null : () => _export(pdf: true, report: report),
+                    onPressed: _busy ? null : () => _export(pdf: true),
                     icon: const Icon(Icons.picture_as_pdf_rounded, size: 20),
                     label: Text(_busy ? 'Working…' : 'PDF'),
                   ),
@@ -71,7 +73,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: FilledButton.icon(
-                    onPressed: _busy ? null : () => _export(pdf: false, report: report),
+                    onPressed: _busy ? null : () => _export(pdf: false),
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.surfaceHigh,
                       foregroundColor: AppColors.textPrimary,
@@ -182,9 +184,17 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
         fontWeight: FontWeight.w800,
       );
 
-  Future<void> _export({required bool pdf, required TripReport report}) async {
+  Future<void> _export({required bool pdf}) async {
     setState(() => _busy = true);
     try {
+      // Fill in any missing addresses for this year first, so the export is not
+      // full of "(no address)". Bounded: an offline phone still exports.
+      final dao = ref.read(tripDaoProvider);
+      final geocoding = ref.read(tripGeocodingProvider);
+      geocoding.prime(await dao.forYear(_year));
+      await geocoding.flush(budget: const Duration(seconds: 4));
+
+      final report = await ref.refresh(reportProvider(_year).future);
       final exporter = ref.read(reportExporterProvider);
       final ok = pdf ? await exporter.exportPdf(report) : await exporter.exportCsv(report);
       if (!mounted) return;

@@ -84,6 +84,17 @@ class TripDao extends DatabaseAccessor<AppDatabase> with _$TripDaoMixin {
         .write(TripsCompanion(syncedAt: Value(at)));
   }
 
+  /// Reverse-geocoding result. Only overwrites what was asked for (null keeps
+  /// the existing value) so a partial lookup cannot blank an address.
+  Future<int> setAddresses(String id, {String? start, String? end}) {
+    return (update(trips)..where((t) => t.id.equals(id))).write(
+      TripsCompanion(
+        startAddress: start == null ? const Value.absent() : Value(start),
+        endAddress: end == null ? const Value.absent() : Value(end),
+      ),
+    );
+  }
+
   Future<int> deleteById(String id) =>
       (delete(trips)..where((t) => t.id.equals(id))).go();
 

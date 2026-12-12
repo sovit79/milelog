@@ -9,10 +9,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.location.Geocoder
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -23,6 +26,8 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
+import java.util.Locale
+import java.util.concurrent.Executors
 
 /**
  * The Android-only signals the recorder needs, none of which have a plugin that
@@ -45,6 +50,11 @@ class MainActivity : FlutterActivity() {
 
     private var bluetoothSink: EventChannel.EventSink? = null
     private var bluetoothReceiverRegistered = false
+
+    /// Geocoder lookups never block the platform thread; one worker keeps the
+    /// OS geocoder from being called concurrently.
+    private val geocoderExecutor = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     private val activityReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -121,6 +131,33 @@ class MainActivity : FlutterActivity() {
                 }
             },
         )
+
+        // Reverse geocoding through the OS. Two lookups per trip, no map SDK and
+        // no per-request billing.
+        val geocoder = Geocoder(this, Locale.getDefault())
+        MethodChannel(messenger, "milelog/geocode").setMethodCallHandler { call, result ->
+            if (call.method != "reverse") {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+            val lat = call.argument<Double>("lat")
+            val lng = call.argument<Double>("lng")
+            if (lat == null || lng == null || !Geocoder.isPresent()) {
+                result.success(null)
+                return@setMethodCallHandler
+            }
+            geocoderExecutor.execute {
+                val address = try {
+                    @Suppress("DEPRECATION")
+                    geocoder.getFromLocation(lat, lng, 1)
+                        ?.firstOrNull()
+                        ?.getAddressLine(0)
+                } catch (error: Exception) {
+                    null
+                }
+                mainHandler.post { result.success(address) }
+            }
+        }
     }
 
     // ------------------------------------------------------------------ activity
@@ -269,6 +306,7 @@ class MainActivity : FlutterActivity() {
     override fun onDestroy() {
         stopActivityUpdates()
         stopBluetoothWatch()
+        geocoderExecutor.shutdown()
         super.onDestroy()
     }
 

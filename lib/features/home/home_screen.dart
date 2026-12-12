@@ -12,6 +12,7 @@ import '../paywall/paywall_screen.dart';
 import '../reports/report_screen.dart';
 import '../tracking/tracking_controller.dart';
 import '../tracking/tracking_status_card.dart';
+import '../trips/trip_geocoding.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -22,6 +23,15 @@ class HomeScreen extends ConsumerWidget {
     final tripsAsync = ref.watch(recentTripsProvider);
     final monthCount = ref.watch(monthTripCountProvider).valueOrNull ?? 0;
     final t = Theme.of(context).textTheme;
+
+    // Fill missing start/end addresses in the background. Idempotent: rows that
+    // already have an address are skipped inside the service.
+    final trips = tripsAsync.valueOrNull;
+    if (trips != null && trips.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        ref.read(tripGeocodingProvider).prime(trips);
+      });
+    }
 
     return Scaffold(
       body: SafeArea(
