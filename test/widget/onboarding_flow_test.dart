@@ -3,20 +3,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:milelog/app/providers.dart';
 import 'package:milelog/core/theme.dart';
+import 'package:milelog/domain/permissions/permission_plan.dart';
 import 'package:milelog/features/onboarding/onboarding_copy.dart';
 import 'package:milelog/features/onboarding/onboarding_flow.dart';
 import 'package:milelog/features/paywall/free_tier.dart';
 import 'package:milelog/features/paywall/paywall_copy.dart';
 import 'package:milelog/features/paywall/paywall_screen.dart';
+import 'package:milelog/platform/permission_gateway.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../support/fakes.dart';
 
 Future<SharedPreferences> _prefs([Map<String, Object> seed = const {}]) async {
   SharedPreferences.setMockInitialValues(seed);
   return SharedPreferences.getInstance();
 }
 
-Widget _wrap(Widget child, SharedPreferences prefs) => ProviderScope(
-      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+Widget _wrap(Widget child, SharedPreferences prefs, {PermissionGateway? gateway}) =>
+    ProviderScope(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        if (gateway != null) permissionGatewayProvider.overrideWithValue(gateway),
+      ],
       child: MaterialApp(theme: buildAppTheme(), home: child),
     );
 
@@ -25,7 +33,8 @@ void main() {
 
   testWidgets('onboarding walks 4 steps and persists completion', (tester) async {
     final prefs = await _prefs();
-    await tester.pumpWidget(_wrap(const OnboardingFlow(), prefs));
+    final gateway = FakePermissionGateway();
+    await tester.pumpWidget(_wrap(const OnboardingFlow(), prefs, gateway: gateway));
 
     // Step 1
     expect(find.textContaining('Every business mile'), findsOneWidget);
@@ -55,9 +64,16 @@ void main() {
     await tester.tap(find.text(OnboardingCopy.estimateCta));
     await tester.pumpAndSettle();
 
-    // Step 4 — permissions
+    // Step 4 — permissions. Nothing is granted yet, so the card offers the
+    // request button; granting it flips the card to "Allowed".
     expect(find.textContaining('Three settings'), findsOneWidget);
     expect(find.text(OnboardingCopy.permissionLocationTitle), findsOneWidget);
+    expect(find.text('Allow location'), findsOneWidget);
+
+    await tester.tap(find.text('Allow location'));
+    await tester.pumpAndSettle();
+    expect(gateway.requested, contains(PermissionKind.foregroundLocation));
+    expect(find.text('Allow location'), findsNothing);
 
     await tester.tap(find.text(OnboardingCopy.permissionCta));
     await tester.pumpAndSettle();

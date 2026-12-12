@@ -7,6 +7,8 @@ import '../data/tax_rate_dao.dart';
 import '../data/trip_dao.dart';
 import '../data/trip_repository.dart';
 import '../domain/onboarding/savings_estimate.dart';
+import '../platform/foreground_tracking_service.dart';
+import '../platform/permission_gateway.dart';
 import '../domain/tax/deduction_calculator.dart';
 import '../domain/tax/irs_rates.dart';
 import '../domain/tax/tax_rate.dart';
@@ -32,6 +34,16 @@ final savedPlaceDaoProvider =
     Provider<SavedPlaceDao>((ref) => ref.watch(databaseProvider).savedPlaceDao);
 final taxRateDaoProvider =
     Provider<TaxRateDao>((ref) => ref.watch(databaseProvider).taxRateDao);
+
+// ---------------------------------------------------------------- platform
+
+/// Overridden in tests with a fake, so the onboarding flow never calls into the
+/// OS during a widget test.
+final permissionGatewayProvider =
+    Provider<PermissionGateway>((ref) => PlatformPermissionGateway());
+
+final liveRecordingServiceProvider =
+    Provider<LiveRecordingService>((ref) => ForegroundRecordingService());
 
 // ---------------------------------------------------------------- tax rates
 

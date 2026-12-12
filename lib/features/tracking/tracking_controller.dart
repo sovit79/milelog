@@ -4,12 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
 import '../../data/repository_trip_sink.dart';
+import '../../domain/permissions/permission_plan.dart';
 import '../../domain/tracking/gps_fix.dart';
 import '../../platform/geolocator_fix_source.dart';
+import '../permissions/permission_controller.dart';
 import '../tracking/demo_drive.dart';
 import '../tracking/tracking_engine.dart';
 
-/// Live recording state for the HUD and the (coming) ongoing notification.
+/// Live recording state for the HUD and the ongoing notification.
 final trackingSnapshotProvider =
     NotifierProvider<TrackingController, TrackingSnapshot>(TrackingController.new);
 
@@ -29,28 +31,55 @@ class TrackingController extends Notifier<TrackingSnapshot> {
   /// Created on first use: a phone that never drives never opens a recorder.
   TrackingEngine get engine => _engine ??= TrackingEngine(
         sink: RepositoryTripSink(ref.read(tripRepositoryProvider)),
-        onSnapshot: (snapshot) => state = snapshot,
+        onSnapshot: (snapshot) {
+          state = snapshot;
+          // The lock screen should say the same thing as the HUD.
+          unawaited(ref.read(liveRecordingServiceProvider).update(
+                recording: snapshot.isRecording,
+                miles: snapshot.liveMiles,
+              ));
+        },
         onSaved: (_) => ref.invalidate(recentTripsProvider),
       );
 
   bool get isRecording => state.isRecording;
   bool get isReplaying => _replayTimer != null;
 
-  /// Wires the real device sources. Called from the permission screen once the
-  /// user has granted background location.
-  Future<void> startPlatformTracking() async {
+  /// Called from the home screen. Checks the OS state first, asks for what is
+  /// missing, then starts the foreground service before touching GPS — the
+  /// service is what keeps the process alive once the screen goes off.
+  Future<bool> startPlatformTracking() async {
+    final permissions = ref.read(permissionSnapshotProvider.notifier);
+    await permissions.refresh();
+
+    if (!ref.read(permissionSnapshotProvider).canRecord) {
+      await permissions.request(PermissionKind.foregroundLocation);
+      await permissions.refresh();
+    }
+    if (!ref.read(permissionSnapshotProvider).canRecord) {
+      return false;
+    }
+
+    // Ask for the rest without blocking the start; they only improve battery
+    // and visibility.
+    unawaited(permissions.requestAllMissing());
+
+    await ref.read(liveRecordingServiceProvider).start();
     try {
       await engine.attach(gps: GeolocatorFixSource());
     } catch (_) {
       // No location services / plugin missing: the app keeps working, it just
-      // does not record. Surfacing this belongs on the permission screen.
+      // does not record.
+      return false;
     }
+    return true;
   }
 
   Future<void> stopTracking() async {
     engine.stop(DateTime.now());
     await _engine?.detach();
     _engine = null;
+    await ref.read(liveRecordingServiceProvider).stop();
     state = TrackingSnapshot.idle;
   }
 

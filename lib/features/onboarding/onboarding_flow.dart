@@ -106,14 +106,7 @@ class OnboardingFlow extends ConsumerWidget {
         0 => const WelcomeStep(),
         1 => const ProfileStep(),
         2 => const EstimateStep(),
-        _ => PermissionsStep(
-            onOpenSettings: () => ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(const SnackBar(
-                content: Text(OnboardingCopy.openSettingsHint),
-                duration: Duration(seconds: 6),
-              )),
-          ),
+        _ => const PermissionsStep(),
       };
 
   static String _ctaFor(int step) => switch (step) {

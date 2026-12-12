@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:milelog/domain/permissions/permission_plan.dart';
 import 'package:milelog/domain/tracking/fix_source.dart';
 import 'package:milelog/domain/tracking/gps_fix.dart';
+import 'package:milelog/platform/permission_gateway.dart';
 
 class FakeGpsSource implements GpsFixSource {
   final controller = StreamController<GpsFix>.broadcast();
@@ -69,4 +71,34 @@ class FakeBluetoothSource implements CarBluetoothSource {
   }
 
   void emit(bool connected) => controller.add(connected);
+}
+
+/// Stands in for the OS permission dialogs. Every grant is recorded so tests can
+/// assert what the flow asked for and in what order.
+class FakePermissionGateway implements PermissionGateway {
+  FakePermissionGateway({PermissionSnapshot? initial})
+      : _snapshot = initial ?? PermissionSnapshot.none;
+
+  PermissionSnapshot _snapshot;
+  final List<PermissionKind> requested = <PermissionKind>[];
+  int settingsOpened = 0;
+
+  /// Set to false to simulate the user tapping "Don't allow".
+  bool grantOnRequest = true;
+
+  PermissionSnapshot get current => _snapshot;
+
+  @override
+  Future<PermissionSnapshot> snapshot() async => _snapshot;
+
+  @override
+  Future<bool> request(PermissionKind kind) async {
+    requested.add(kind);
+    if (!grantOnRequest) return false;
+    _snapshot = _snapshot.withGranted(kind);
+    return true;
+  }
+
+  @override
+  Future<void> openSystemSettings() async => settingsOpened++;
 }

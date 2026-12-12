@@ -18,7 +18,19 @@ class TrackingStatusCard extends ConsumerWidget {
     return TrackingStatusView(
       snapshot: snapshot,
       onStop: controller.stopTracking,
-      onEnable: controller.startPlatformTracking,
+      onEnable: () async {
+        final started = await controller.startPlatformTracking();
+        if (!started && context.mounted) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(const SnackBar(
+              content: Text(
+                'Location permission is required to record drives. '
+                'Turn it on in system settings.',
+              ),
+            ));
+        }
+      },
     );
   }
 }
