@@ -1,0 +1,409 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../app/providers.dart';
+import '../../core/format.dart';
+import '../../core/theme.dart';
+import '../../data/app_database.dart';
+import '../../domain/tracking/tracking_enums.dart';
+import '../paywall/free_tier.dart';
+import '../paywall/paywall_screen.dart';
+
+class HomeScreen extends ConsumerWidget {
+  const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final summary = ref.watch(yearSummaryProvider);
+    final tripsAsync = ref.watch(recentTripsProvider);
+    final monthCount = ref.watch(monthTripCountProvider).valueOrNull ?? 0;
+    final t = Theme.of(context).textTheme;
+
+    return Scaffold(
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
+          children: [
+            Row(
+              children: [
+                Text('MileLog',
+                    style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w900)),
+                const Spacer(),
+                if (kDebugMode) ...[
+                  IconButton(
+                    tooltip: 'Seed demo trips',
+                    onPressed: () async {
+                      await seedSampleTrips(ref);
+                    },
+                    icon: const Icon(Icons.science_outlined,
+                        color: AppColors.textSecondary),
+                  ),
+                  IconButton(
+                    tooltip: 'Wipe trips',
+                    onPressed: () async {
+                      await wipeTrips(ref);
+                    },
+                    icon: const Icon(Icons.delete_sweep_outlined,
+                        color: AppColors.textSecondary),
+                  ),
+                ],
+                TextButton(
+                  onPressed: () => PaywallScreen.open(context),
+                  child: const Text('Pro'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            const _TrackingStatus(),
+            const SizedBox(height: 18),
+            _HeroCard(summary: summary),
+            const SizedBox(height: 14),
+            _FreeTierMeter(used: monthCount),
+            const SizedBox(height: 22),
+            Row(
+              children: [
+                Text('Recent drives', style: t.titleLarge),
+                const Spacer(),
+                if (summary.unclassifiedCount > 0)
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: AppColors.warn.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                          color: AppColors.warn.withValues(alpha: 0.4)),
+                    ),
+                    child: Text(
+                      '${summary.unclassifiedCount} to classify',
+                      style: const TextStyle(
+                        color: AppColors.warn,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            tripsAsync.when(
+              loading: () => const Padding(
+                padding: EdgeInsets.symmetric(vertical: 40),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+              error: (e, _) => AppCard(
+                child: Text('Could not read trips: $e',
+                    style: t.bodyMedium?.copyWith(color: AppColors.warn)),
+              ),
+              data: (trips) {
+                if (trips.isEmpty) return const _EmptyState();
+                return Column(
+                  children: [
+                    for (final trip in trips)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: _TripTile(trip: trip),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TrackingStatus extends StatelessWidget {
+  const _TrackingStatus();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Row(
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: const BoxDecoration(
+            color: AppColors.accent,
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          'Auto-tracking armed · Bluetooth + motion',
+          style: t.bodySmall?.copyWith(color: AppColors.textSecondary),
+        ),
+      ],
+    );
+  }
+}
+
+class _HeroCard extends StatelessWidget {
+  const _HeroCard({required this.summary});
+
+  final YearSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return AppCard(
+      color: AppColors.surfaceHigh,
+      padding: const EdgeInsets.all(22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${summary.year} BUSINESS DEDUCTION',
+            style: t.labelSmall?.copyWith(
+              color: AppColors.textSecondary,
+              letterSpacing: 1.4,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            money(summary.deductionUsd),
+            style: t.displayMedium?.copyWith(
+              fontWeight: FontWeight.w900,
+              letterSpacing: -2,
+              fontSize: 52,
+              height: 1.0,
+              color: AppColors.accent,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              _Stat(label: 'Business miles', value: miles(summary.businessMiles)),
+              const SizedBox(width: 22),
+              _Stat(label: 'Deductible drives', value: '${summary.businessTrips}'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label,
+            style: t.bodySmall?.copyWith(color: AppColors.textSecondary)),
+        const SizedBox(height: 2),
+        Text(value,
+            style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+      ],
+    );
+  }
+}
+
+class _FreeTierMeter extends StatelessWidget {
+  const _FreeTierMeter({required this.used});
+
+  final int used;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final free = FreeTier.freeTripsPerMonth;
+    final ratio = (used / free).clamp(0.0, 1.0);
+    final nearLimit = used >= free;
+    return AppCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text('Free drives this month',
+                  style: t.bodyMedium?.copyWith(color: AppColors.textSecondary)),
+              const Spacer(),
+              Text('$used / $free',
+                  style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: ratio,
+              minHeight: 8,
+              backgroundColor: AppColors.line,
+              valueColor: AlwaysStoppedAnimation(
+                  nearLimit ? AppColors.warn : AppColors.accent),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            nearLimit
+                ? 'Limit reached — new drives are still recorded, but exports need Pro.'
+                : 'Upgrade for unlimited drives and exports.',
+            style: t.bodySmall?.copyWith(color: AppColors.textSecondary),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return AppCard(
+      padding: const EdgeInsets.symmetric(vertical: 34, horizontal: 20),
+      child: Column(
+        children: [
+          const Icon(Icons.directions_car_rounded,
+              size: 38, color: AppColors.textSecondary),
+          const SizedBox(height: 12),
+          Text('No drives yet', style: t.titleMedium),
+          const SizedBox(height: 6),
+          Text(
+            'Drive somewhere. If the app is armed, the trip shows up here a few '
+            'minutes after you park.',
+            textAlign: TextAlign.center,
+            style: t.bodyMedium?.copyWith(color: AppColors.textSecondary),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TripTile extends ConsumerWidget {
+  const _TripTile({required this.trip});
+
+  final TripRow trip;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = Theme.of(context).textTheme;
+    final repo = ref.read(tripRepositoryProvider);
+    final isBusiness = trip.category == TripCategory.business;
+    final isPersonal = trip.category == TripCategory.personal;
+
+    return Dismissible(
+      key: ValueKey(trip.id),
+      // Swipe right = business, left = personal; the row stays put so the list
+      // does not jump under the thumb.
+      background: _swipeBg(Alignment.centerLeft, 'Business', Icons.work_rounded),
+      secondaryBackground:
+          _swipeBg(Alignment.centerRight, 'Personal', Icons.person_rounded),
+      confirmDismiss: (direction) async {
+        await repo.setCategory(
+          trip,
+          direction == DismissDirection.startToEnd
+              ? TripCategory.business
+              : TripCategory.personal,
+        );
+        return false;
+      },
+      child: AppCard(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: isBusiness
+                    ? AppColors.accentDim
+                    : AppColors.surfaceHigh,
+                borderRadius: BorderRadius.circular(13),
+                border: Border.all(
+                  color: isBusiness ? AppColors.accent : AppColors.line,
+                ),
+              ),
+              child: Icon(
+                isBusiness
+                    ? Icons.work_rounded
+                    : isPersonal
+                        ? Icons.person_rounded
+                        : Icons.help_outline_rounded,
+                size: 20,
+                color: isBusiness ? AppColors.accent : AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    trip.purposeNote ??
+                        (isBusiness
+                            ? 'Business drive'
+                            : isPersonal
+                                ? 'Personal drive'
+                                : 'Needs a category'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${shortDate(trip.startedAt)} · ${timeOfDay(trip.startedAt)} · '
+                    '${miles(trip.distanceMiles)}',
+                    style: t.bodySmall?.copyWith(color: AppColors.textSecondary),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  money(trip.deductionUsd),
+                  style: t.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: isBusiness ? AppColors.accent : AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(centsPerMile(trip.ratePerMile),
+                    style: t.bodySmall?.copyWith(color: AppColors.textSecondary)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _swipeBg(Alignment align, String label, IconData icon) => Container(
+        alignment: align,
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        decoration: BoxDecoration(
+          color: AppColors.accentDim,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: AppColors.accent, size: 20),
+            const SizedBox(width: 8),
+            Text(label,
+                style: const TextStyle(
+                    color: AppColors.accent, fontWeight: FontWeight.w800)),
+          ],
+        ),
+      );
+}
