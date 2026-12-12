@@ -42,3 +42,9 @@ android {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Activity Recognition. Pulled directly instead of through a plugin so the
+    // version is pinned to this project's Gradle toolchain.
+    implementation("com.google.android.gms:play-services-location:21.3.0")
+}

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +7,7 @@ import '../../app/providers.dart';
 import '../../data/repository_trip_sink.dart';
 import '../../domain/permissions/permission_plan.dart';
 import '../../domain/tracking/gps_fix.dart';
+import '../../platform/android_sensors.dart';
 import '../../platform/geolocator_fix_source.dart';
 import '../permissions/permission_controller.dart';
 import '../tracking/demo_drive.dart';
@@ -66,7 +68,15 @@ class TrackingController extends Notifier<TrackingSnapshot> {
 
     await ref.read(liveRecordingServiceProvider).start();
     try {
-      await engine.attach(gps: GeolocatorFixSource());
+      // Three signals, in the order that costs least: motion activity, car
+      // Bluetooth, then GPS speed as the fallback. All three are optional; the
+      // engine keeps working with whichever ones are alive.
+      final isAndroid = Platform.isAndroid;
+      await engine.attach(
+        gps: GeolocatorFixSource(),
+        activity: isAndroid ? AndroidActivitySource() : null,
+        bluetooth: isAndroid ? AndroidCarBluetoothSource() : null,
+      );
     } catch (_) {
       // No location services / plugin missing: the app keeps working, it just
       // does not record.
