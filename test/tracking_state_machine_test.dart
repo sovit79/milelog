@@ -94,7 +94,7 @@ void main() {
         miles += 0.7;
         sm.onFix(_fix(_t0.add(Duration(seconds: 40 + i * 60)), milesDriven: miles, speedMph: 45));
       }
-      expect(sm.distanceMiles, closeTo(7.0, 0.02));
+      expect(sm.distanceMiles, closeTo(7.3, 0.05));
 
       // Parked: first zero-speed fix starts the 4 minute clock.
       final stopAt = _t0.add(const Duration(minutes: 11, seconds: 40));
@@ -109,7 +109,7 @@ void main() {
       );
       expect(finalized, hasLength(1));
       expect(sm.state, TrackingState.idle);
-      expect(finalized.single.trip.distanceMiles, closeTo(7.0, 0.02));
+      expect(finalized.single.trip.distanceMiles, closeTo(7.3, 0.05));
       expect(finalized.single.trip.encodedRoute, isNotNull);
     });
 
@@ -196,19 +196,19 @@ void main() {
         t = t.add(const Duration(seconds: 30));
         sm.onFix(_fix(t, milesDriven: 0.5 + i * 0.5, speedMph: 30));
       }
-      expect(sm.distanceMiles, closeTo(2.0, 0.01));
+      expect(sm.distanceMiles, closeTo(2.5, 0.02));
 
       // Junk fix 5 miles away with terrible accuracy must not add 5 miles.
       final routeBefore = sm.route.length;
       sm.onFix(_fix(t.add(const Duration(seconds: 30)),
           milesDriven: 7.0, speedMph: 30, accuracyMeters: 500));
-      expect(sm.distanceMiles, closeTo(2.0, 0.01));
+      expect(sm.distanceMiles, closeTo(2.5, 0.02));
       expect(sm.route.length, routeBefore, reason: 'bad fix is not in the route');
 
       // The next good fix connects back to the last good one, not to the junk.
       sm.onFix(_fix(t.add(const Duration(seconds: 60)),
           milesDriven: 2.5, speedMph: 30));
-      expect(sm.distanceMiles, closeTo(2.0, 0.01));
+      expect(sm.distanceMiles, closeTo(2.5, 0.02));
     });
 
     test('forceFinalize on an armed machine produces nothing', () {

@@ -32,11 +32,14 @@ flutter test test/golden/screens_golden_test.dart --update-goldens
 |---|---|
 | Drift schema (3 tables) + DAOs | `lib/data/` |
 | Drive-detection state machine (pure Dart, replayable) | `lib/domain/tracking/tracking_state_machine.dart` |
+| GPX reader + replay (real drives as tests) | `lib/domain/tracking/gpx.dart` |
+| Engine: GPS/activity/Bluetooth sources → machine → SQLite | `lib/features/tracking/tracking_engine.dart` |
+| Real GPS source (geolocator), Android/iOS permission config | `lib/platform/`, `android/`, `ios/` |
 | IRS rate calendar with mid-year split | `lib/domain/tax/` |
 | Deduction calculator | `lib/domain/tax/deduction_calculator.dart` |
 | 4-step onboarding (profile → estimate → permissions) | `lib/features/onboarding/` |
 | Paywall + free-tier gate (40 drives/month) | `lib/features/paywall/` |
-| Trip list with swipe-to-classify | `lib/features/home/home_screen.dart` |
+| Trip list with swipe-to-classify, live recorder HUD | `lib/features/home/`, `lib/features/tracking/` |
 | Privacy policy + terms (ready to host) | `docs/privacy-policy.html`, `docs/terms.html` |
 
 ## Not built yet (roadmap weeks 2–6)

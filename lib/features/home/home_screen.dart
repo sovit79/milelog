@@ -9,6 +9,8 @@ import '../../data/app_database.dart';
 import '../../domain/tracking/tracking_enums.dart';
 import '../paywall/free_tier.dart';
 import '../paywall/paywall_screen.dart';
+import '../tracking/tracking_controller.dart';
+import '../tracking/tracking_status_card.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -31,6 +33,16 @@ class HomeScreen extends ConsumerWidget {
                     style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w900)),
                 const Spacer(),
                 if (kDebugMode) ...[
+                  IconButton(
+                    tooltip: 'Simulate a drive',
+                    onPressed: () async {
+                      await ref
+                          .read(trackingSnapshotProvider.notifier)
+                          .replayDemoDrive();
+                    },
+                    icon: const Icon(Icons.play_circle_outline_rounded,
+                        color: AppColors.textSecondary),
+                  ),
                   IconButton(
                     tooltip: 'Seed demo trips',
                     onPressed: () async {
@@ -55,7 +67,7 @@ class HomeScreen extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 4),
-            const _TrackingStatus(),
+            const TrackingStatusCard(),
             const SizedBox(height: 18),
             _HeroCard(summary: summary),
             const SizedBox(height: 14),
@@ -112,32 +124,6 @@ class HomeScreen extends ConsumerWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _TrackingStatus extends StatelessWidget {
-  const _TrackingStatus();
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return Row(
-      children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: const BoxDecoration(
-            color: AppColors.accent,
-            shape: BoxShape.circle,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          'Auto-tracking armed · Bluetooth + motion',
-          style: t.bodySmall?.copyWith(color: AppColors.textSecondary),
-        ),
-      ],
     );
   }
 }

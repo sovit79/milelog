@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Milelog</string>
+	<string>MileLog</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -65,6 +65,20 @@
 		<string>UIInterfaceOrientationPortraitUpsideDown</string>
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<!-- Mileage recording. The "always" string is the one App Review reads
+	     hardest: it must say when the location is used and what the user gets. -->
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>MileLog uses your location to measure the distance of the drive you are on and turn it into a tax deduction.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>MileLog records business drives that start while the app is closed, for example when you get in the car and drive off. Location is only used to detect and measure drives.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>MileLog records business drives that start while the app is closed so no deductible mile is missed.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>MileLog reads motion activity to tell driving apart from walking, so it can save battery by not using GPS when you are not in a car.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
 	</array>
 </dict>
 </plist>

@@ -82,6 +82,11 @@ class TripStateMachine {
   int _usableSamples = 0;
   final List<GpsFix> _route = <GpsFix>[];
 
+  /// Fixes received while `armed`, before speed confirmed the drive. They are
+  /// replayed into the route when the trip opens, so the 30 second entry gate
+  /// does not throw away the first quarter mile of every drive.
+  final List<GpsFix> _preRoll = <GpsFix>[];
+
   TrackingState get state => _state;
   ArmSource get armSource => _armSource;
   bool get isRecording => _state == TrackingState.tracking;
@@ -129,6 +134,9 @@ class TripStateMachine {
             fix.speedMph >= config.entrySpeedMph) {
           _arm(fix.timestamp, ArmSource.speed, out);
           _movingSince = fix.timestamp;
+          // The fix that armed us is the first fix of the drive; keep it so the
+          // pre-roll starts where the car was, not 30 seconds later.
+          _preRoll.add(fix);
         }
       case TrackingState.armed:
         if (usable && fix.speedMph >= config.entrySpeedMph) {
@@ -136,9 +144,14 @@ class TripStateMachine {
           final sustained = fix.timestamp.difference(_movingSince!);
           if (sustained >= config.entrySustain) {
             _startTracking(fix, out);
+            break;
           }
         } else if (fix.speedMph < config.entrySpeedMph) {
           _movingSince = null;
+        }
+        if (usable) {
+          _preRoll.add(fix);
+          if (_preRoll.length > 40) _preRoll.removeAt(0);
         }
         final armedFor = fix.timestamp.difference(_armedAt ?? fix.timestamp);
         if (_state == TrackingState.armed && armedFor > config.armTimeout) {
@@ -187,15 +200,30 @@ class TripStateMachine {
   }
 
   void _startTracking(GpsFix fix, List<TrackingEvent> out) {
-    _state = TrackingState.saving; // guard: ignore re-entrant calls
-    _tripStartedAt = _movingSince ?? fix.timestamp;
-    _distanceMiles = 0;
-    _usableSamples = 1;
-    _stoppedSince = null;
+    // Replay the pre-roll so the drive starts where the car started moving, not
+    // where the speed gate finally opened.
+    final seed = List<GpsFix>.of(_preRoll);
+    if (seed.isEmpty || seed.last.timestamp.isBefore(fix.timestamp)) {
+      seed.add(fix);
+    }
+
     _route
       ..clear()
-      ..add(fix);
-    _state = TrackingState.armed; // restored below by _setState
+      ..addAll(seed);
+    _distanceMiles = 0;
+    for (var i = 1; i < _route.length; i++) {
+      _distanceMiles += haversineMiles(
+        _route[i - 1].lat,
+        _route[i - 1].lng,
+        _route[i].lat,
+        _route[i].lng,
+      );
+    }
+    _usableSamples = _route.length;
+    _stoppedSince = null;
+    _preRoll.clear();
+
+    _tripStartedAt = _route.first.timestamp;
     _setState(TrackingState.tracking, fix.timestamp, out);
     out.add(TripStarted(_tripStartedAt!, _armSource));
   }
@@ -262,6 +290,7 @@ class TripStateMachine {
     _distanceMiles = 0;
     _usableSamples = 0;
     _route.clear();
+    _preRoll.clear();
   }
 
   void _setState(TrackingState next, DateTime at, List<TrackingEvent> out) {
