@@ -5,6 +5,8 @@ import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../app/providers.dart';
 import '../../domain/reports/report_models.dart';
+import '../paywall/entitlement_controller.dart';
+import '../paywall/paywall_screen.dart';
 import '../trips/trip_geocoding.dart';
 import 'report_controller.dart';
 
@@ -185,14 +187,27 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
       );
 
   Future<void> _export({required bool pdf}) async {
+    // Exports are the paid feature: the data stays free, the paperwork does not.
+    if (!ref.read(entitlementProvider.notifier).canExport) {
+      await PaywallScreen.open(context);
+      return;
+    }
     setState(() => _busy = true);
     try {
-      // Fill in any missing addresses for this year first, so the export is not
-      // full of "(no address)". Bounded: an offline phone still exports.
-      final dao = ref.read(tripDaoProvider);
+      // Fill in missing addresses first so the export is not full of
+      // "(no address)" — but never let a slow or unavailable geocoder/database
+      // block the paperwork. Both steps are time-boxed.
       final geocoding = ref.read(tripGeocodingProvider);
-      geocoding.prime(await dao.forYear(_year));
-      await geocoding.flush(budget: const Duration(seconds: 4));
+      try {
+        final rows = await ref
+            .read(tripDaoProvider)
+            .forYear(_year)
+            .timeout(const Duration(seconds: 2));
+        geocoding.prime(rows);
+        await geocoding.flush(budget: const Duration(seconds: 2));
+      } catch (_) {
+        // Addresses are a nice-to-have; the report still exports.
+      }
 
       final report = await ref.refresh(reportProvider(_year).future);
       final exporter = ref.read(reportExporterProvider);

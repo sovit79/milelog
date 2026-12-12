@@ -6,7 +6,9 @@ import '../../app/providers.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../data/app_database.dart';
+import '../../domain/entitlements/entitlement.dart';
 import '../../domain/tracking/tracking_enums.dart';
+import '../paywall/entitlement_controller.dart';
 import '../paywall/free_tier.dart';
 import '../paywall/paywall_screen.dart';
 import '../reports/report_screen.dart';
@@ -212,17 +214,20 @@ class _Stat extends StatelessWidget {
   }
 }
 
-class _FreeTierMeter extends StatelessWidget {
+class _FreeTierMeter extends ConsumerWidget {
   const _FreeTierMeter({required this.used});
 
   final int used;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final t = Theme.of(context).textTheme;
+    final entitlement = ref.watch(entitlementProvider);
+    final isPro = entitlement.isActiveAt(DateTime.now());
     final free = FreeTier.freeTripsPerMonth;
-    final ratio = (used / free).clamp(0.0, 1.0);
-    final nearLimit = used >= free;
+    final ratio = isPro ? 0.0 : (used / free).clamp(0.0, 1.0);
+    final atLimit = !isPro && used >= free;
+
     return AppCard(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -230,29 +235,35 @@ class _FreeTierMeter extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text('Free drives this month',
-                  style: t.bodyMedium?.copyWith(color: AppColors.textSecondary)),
+              Text(
+                isPro ? 'Pro plan' : 'Free drives this month',
+                style: t.bodyMedium?.copyWith(color: AppColors.textSecondary),
+              ),
               const Spacer(),
-              Text('$used / $free',
-                  style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+              Text(
+                isPro ? 'Unlimited' : '$used / $free',
+                style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+              ),
             ],
           ),
           const SizedBox(height: 10),
           ClipRRect(
             borderRadius: BorderRadius.circular(6),
             child: LinearProgressIndicator(
-              value: ratio,
+              value: isPro ? 1 : ratio,
               minHeight: 8,
               backgroundColor: AppColors.line,
               valueColor: AlwaysStoppedAnimation(
-                  nearLimit ? AppColors.warn : AppColors.accent),
+                  atLimit ? AppColors.warn : AppColors.accent),
             ),
           ),
           const SizedBox(height: 10),
           Text(
-            nearLimit
-                ? 'Limit reached — new drives are still recorded, but exports need Pro.'
-                : 'Upgrade for unlimited drives and exports.',
+            EntitlementRules.statusLine(
+              entitlement: entitlement,
+              tripsThisMonth: used,
+              now: DateTime.now(),
+            ),
             style: t.bodySmall?.copyWith(color: AppColors.textSecondary),
           ),
         ],

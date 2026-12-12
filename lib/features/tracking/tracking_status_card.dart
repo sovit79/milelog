@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/providers.dart';
 import '../../core/theme.dart';
 import '../../domain/tracking/tracking_state_machine.dart';
+import '../paywall/entitlement_controller.dart';
+import '../paywall/paywall_screen.dart';
 import 'tracking_controller.dart';
 import 'tracking_engine.dart';
 
@@ -19,6 +22,14 @@ class TrackingStatusCard extends ConsumerWidget {
       snapshot: snapshot,
       onStop: controller.stopTracking,
       onEnable: () async {
+        // Free plan: once the month's drives are used, the paywall is the next
+        // screen. The current drive is never cut off mid-trip.
+        final used = ref.read(monthTripCountProvider).valueOrNull ?? 0;
+        final entitlement = ref.read(entitlementProvider.notifier);
+        if (!entitlement.canStartTrip(used)) {
+          await PaywallScreen.open(context);
+          return;
+        }
         final started = await controller.startPlatformTracking();
         if (!started && context.mounted) {
           ScaffoldMessenger.of(context)

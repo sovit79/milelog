@@ -1,15 +1,18 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_links.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
+import 'entitlement_controller.dart';
 import 'free_tier.dart';
 import 'paywall_copy.dart';
 
-/// The paywall. Purchases are wired in week 4 (RevenueCat); until then the CTA
-/// tells the truth instead of pretending to charge.
-class PaywallScreen extends StatefulWidget {
+/// The paywall. Purchases go through [EntitlementController]; until RevenueCat
+/// is configured the CTA says so instead of pretending to charge.
+class PaywallScreen extends ConsumerStatefulWidget {
   const PaywallScreen({super.key});
 
   static Future<void> open(BuildContext context) => Navigator.of(context).push(
@@ -17,10 +20,10 @@ class PaywallScreen extends StatefulWidget {
       );
 
   @override
-  State<PaywallScreen> createState() => _PaywallScreenState();
+  ConsumerState<PaywallScreen> createState() => _PaywallScreenState();
 }
 
-class _PaywallScreenState extends State<PaywallScreen> {
+class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   String _selectedPlan = PaywallCopy.plans.first.id;
 
   @override
@@ -35,7 +38,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: () => _notReady('Restore'),
+            onPressed: _restore,
             child: const Text(PaywallCopy.restore),
           ),
         ],
@@ -74,9 +77,22 @@ class _PaywallScreenState extends State<PaywallScreen> {
           ],
           const SizedBox(height: 6),
           FilledButton(
-            onPressed: () => _notReady('Subscribe ($_selectedPlan)'),
+            onPressed: _purchase,
             child: Text(PaywallCopy.cta),
           ),
+          if (kDebugMode) ...[
+            const SizedBox(height: 4),
+            TextButton(
+              onPressed: () async {
+                final navigator = Navigator.of(context);
+                await ref.read(entitlementProvider.notifier).debugActivate(
+                      duration: const Duration(days: 365),
+                    );
+                navigator.maybePop();
+              },
+              child: const Text('Activate Pro (debug, 1 year)'),
+            ),
+          ],
           const SizedBox(height: 10),
           Text(
             PaywallCopy.freeTierNote,
@@ -111,15 +127,38 @@ class _PaywallScreenState extends State<PaywallScreen> {
     );
   }
 
-  void _notReady(String what) {
+  Future<void> _purchase() async {
+    final ok = await ref
+        .read(entitlementProvider.notifier)
+        .purchase(productId: _selectedPlan);
+    if (!mounted) return;
+    if (ok) {
+      Navigator.of(context).maybePop();
+      return;
+    }
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text('$what: RevenueCat wiring lands in week 4 of the plan.'),
+      ..showSnackBar(const SnackBar(
+        content: Text(
+          'Payments are not connected yet. Store products and the RevenueCat '
+          'key still need to be configured.',
+        ),
       ));
   }
 
-  Future<void> _openUrl(String url) async {
+  Future<void> _restore() async {
+    final ok = await ref.read(entitlementProvider.notifier).restore();
+    if (!mounted) return;
+    if (!ok) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(
+          content: Text('Nothing to restore — purchases are not connected yet.'),
+        ));
+    }
+  }
+
+  void _openUrl(String url) async {
     final uri = Uri.parse(url);
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
         mounted) {

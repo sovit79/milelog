@@ -1,18 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../domain/entitlements/entitlement.dart';
 import '../../domain/onboarding/savings_estimate.dart';
 import '../../domain/tax/irs_rates.dart';
 import '../../domain/tax/tax_rate.dart';
 
 /// Pricing + limits that the paywall and the recorder both read.
 ///
-/// The $140 figure is the competitor's published annual price at the time of
-/// writing; the paywall labels it "as of Jan 2026" so it stays honest if they
-/// raise it again.
+/// The limit itself lives in [FreeLimits] (domain) so the gate and the copy
+/// cannot drift apart.
 class FreeTier {
   const FreeTier._();
 
-  static const int freeTripsPerMonth = 40;
+  static const int freeTripsPerMonth = FreeLimits.tripsPerMonth;
   static const double annualPriceUsd = 29.99;
   static const double monthlyPriceUsd = 4.99;
   static const int trialDays = 7;
