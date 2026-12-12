@@ -9,6 +9,7 @@ import '../../data/app_database.dart';
 import '../../domain/tracking/tracking_enums.dart';
 import '../paywall/free_tier.dart';
 import '../paywall/paywall_screen.dart';
+import '../reports/report_screen.dart';
 import '../tracking/tracking_controller.dart';
 import '../tracking/tracking_status_card.dart';
 
@@ -60,6 +61,10 @@ class HomeScreen extends ConsumerWidget {
                         color: AppColors.textSecondary),
                   ),
                 ],
+                TextButton(
+                  onPressed: () => ReportScreen.open(context),
+                  child: const Text('Report'),
+                ),
                 TextButton(
                   onPressed: () => PaywallScreen.open(context),
                   child: const Text('Pro'),
