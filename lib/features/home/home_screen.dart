@@ -45,45 +45,67 @@ class HomeScreen extends ConsumerWidget {
               children: [
                 const MileLogMark(size: 30),
                 const SizedBox(width: 10),
-                Text('MileLog',
-                    style: t.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w900, letterSpacing: -0.6)),
-                const Spacer(),
-                if (kDebugMode && ref.watch(debugToolsProvider)) ...[
-                  IconButton(
-                    tooltip: 'Simulate a drive',
-                    onPressed: () async {
-                      await ref
-                          .read(trackingSnapshotProvider.notifier)
-                          .replayDemoDrive();
-                    },
-                    icon: const Icon(Icons.play_circle_outline_rounded,
-                        color: AppColors.textSecondary),
+                Text(
+                  'MileLog',
+                  style: t.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.6,
                   ),
-                  IconButton(
-                    tooltip: 'Seed demo trips',
-                    onPressed: () async {
-                      await seedSampleTrips(ref);
-                    },
-                    icon: const Icon(Icons.science_outlined,
-                        color: AppColors.textSecondary),
-                  ),
-                  IconButton(
-                    tooltip: 'Wipe trips',
-                    onPressed: () async {
-                      await wipeTrips(ref);
-                    },
-                    icon: const Icon(Icons.delete_sweep_outlined,
-                        color: AppColors.textSecondary),
-                  ),
-                ],
-                TextButton(
-                  onPressed: () => ReportScreen.open(context),
-                  child: const Text('Report'),
                 ),
-                TextButton(
-                  onPressed: () => PaywallScreen.open(context),
-                  child: const Text('Pro'),
+                const Spacer(),
+                // Trailing controls scale down on narrow screens instead of
+                // overflowing the row (the debug trio made the header too wide).
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (kDebugMode && ref.watch(debugToolsProvider)) ...[
+                          IconButton(
+                            tooltip: 'Simulate a drive',
+                            onPressed: () async {
+                              await ref
+                                  .read(trackingSnapshotProvider.notifier)
+                                  .replayDemoDrive();
+                            },
+                            icon: const Icon(
+                              Icons.play_circle_outline_rounded,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Seed demo trips',
+                            onPressed: () async {
+                              await seedSampleTrips(ref);
+                            },
+                            icon: const Icon(
+                              Icons.science_outlined,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Wipe trips',
+                            onPressed: () async {
+                              await wipeTrips(ref);
+                            },
+                            icon: const Icon(
+                              Icons.delete_sweep_outlined,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                        TextButton(
+                          onPressed: () => ReportScreen.open(context),
+                          child: const Text('Report'),
+                        ),
+                        TextButton(
+                          onPressed: () => PaywallScreen.open(context),
+                          child: const Text('Pro'),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -100,13 +122,16 @@ class HomeScreen extends ConsumerWidget {
                 const Spacer(),
                 if (summary.unclassifiedCount > 0)
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.warn.withValues(alpha: 0.16),
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                          color: AppColors.warn.withValues(alpha: 0.4)),
+                        color: AppColors.warn.withValues(alpha: 0.4),
+                      ),
                     ),
                     child: Text(
                       '${summary.unclassifiedCount} to classify',
@@ -126,8 +151,10 @@ class HomeScreen extends ConsumerWidget {
                 child: Center(child: CircularProgressIndicator()),
               ),
               error: (e, _) => AppCard(
-                child: Text('Could not read trips: $e',
-                    style: t.bodyMedium?.copyWith(color: AppColors.warn)),
+                child: Text(
+                  'Could not read trips: $e',
+                  style: t.bodyMedium?.copyWith(color: AppColors.warn),
+                ),
               ),
               data: (trips) {
                 if (trips.isEmpty) return const _EmptyState();
@@ -184,12 +211,15 @@ class _HeroCard extends StatelessWidget {
                       const Spacer(),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 9, vertical: 4),
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.accent.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
-                              color: AppColors.accent.withValues(alpha: 0.35)),
+                            color: AppColors.accent.withValues(alpha: 0.35),
+                          ),
                         ),
                         child: Text(
                           'IRS 76¢/mi',
@@ -218,12 +248,14 @@ class _HeroCard extends StatelessWidget {
                   Row(
                     children: [
                       _Stat(
-                          label: 'Business miles',
-                          value: miles(summary.businessMiles)),
+                        label: 'Business miles',
+                        value: miles(summary.businessMiles),
+                      ),
                       const SizedBox(width: 26),
                       _Stat(
-                          label: 'Deductible drives',
-                          value: '${summary.businessTrips}'),
+                        label: 'Deductible drives',
+                        value: '${summary.businessTrips}',
+                      ),
                     ],
                   ),
                 ],
@@ -248,11 +280,15 @@ class _Stat extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label,
-            style: t.bodySmall?.copyWith(color: AppColors.textSecondary)),
+        Text(
+          label,
+          style: t.bodySmall?.copyWith(color: AppColors.textSecondary),
+        ),
         const SizedBox(height: 2),
-        Text(value,
-            style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        Text(
+          value,
+          style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+        ),
       ],
     );
   }
@@ -280,12 +316,17 @@ class _FreeTierMeter extends ConsumerWidget {
           Row(
             children: [
               if (isPro) ...[
-                const Icon(Icons.check_circle_rounded,
-                    color: AppColors.accent, size: 18),
+                const Icon(
+                  Icons.check_circle_rounded,
+                  color: AppColors.accent,
+                  size: 18,
+                ),
                 const SizedBox(width: 8),
               ],
               Text(
-                isPro ? 'Pro active · unlimited drives and exports' : 'Free drives this month',
+                isPro
+                    ? 'Pro active · unlimited drives and exports'
+                    : 'Free drives this month',
                 style: t.bodyMedium?.copyWith(
                   color: isPro ? AppColors.accent : AppColors.textSecondary,
                   fontWeight: isPro ? FontWeight.w700 : FontWeight.w400,
@@ -310,7 +351,8 @@ class _FreeTierMeter extends ConsumerWidget {
                 minHeight: 8,
                 backgroundColor: AppColors.line,
                 valueColor: AlwaysStoppedAnimation(
-                    atLimit ? AppColors.warn : AppColors.accent),
+                  atLimit ? AppColors.warn : AppColors.accent,
+                ),
               ),
             ),
             const SizedBox(height: 10),
@@ -339,8 +381,11 @@ class _EmptyState extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 34, horizontal: 20),
       child: Column(
         children: [
-          const Icon(Icons.directions_car_rounded,
-              size: 38, color: AppColors.textSecondary),
+          const Icon(
+            Icons.directions_car_rounded,
+            size: 38,
+            color: AppColors.textSecondary,
+          ),
           const SizedBox(height: 12),
           Text('No drives yet', style: t.titleMedium),
           const SizedBox(height: 6),
@@ -371,13 +416,22 @@ class _TripTile extends ConsumerWidget {
       key: ValueKey(trip.id),
       // Swipe right = business, left = personal; the row stays put so the list
       // does not jump under the thumb.
-      background: _swipeBg(Alignment.centerLeft, 'Business', Icons.work_rounded),
-      secondaryBackground:
-          _swipeBg(Alignment.centerRight, 'Personal', Icons.person_rounded),
+      background: _swipeBg(
+        Alignment.centerLeft,
+        'Business',
+        Icons.work_rounded,
+      ),
+      secondaryBackground: _swipeBg(
+        Alignment.centerRight,
+        'Personal',
+        Icons.person_rounded,
+      ),
       confirmDismiss: (direction) async {
         // Resolved here, not in build: rendering a row must not open the
         // database.
-        await ref.read(tripRepositoryProvider).setCategory(
+        await ref
+            .read(tripRepositoryProvider)
+            .setCategory(
               trip,
               direction == DismissDirection.startToEnd
                   ? TripCategory.business
@@ -393,9 +447,7 @@ class _TripTile extends ConsumerWidget {
               width: 42,
               height: 42,
               decoration: BoxDecoration(
-                color: isBusiness
-                    ? AppColors.accentDim
-                    : AppColors.surfaceHigh,
+                color: isBusiness ? AppColors.accentDim : AppColors.surfaceHigh,
                 borderRadius: BorderRadius.circular(13),
                 border: Border.all(
                   color: isBusiness ? AppColors.accent : AppColors.line,
@@ -405,8 +457,8 @@ class _TripTile extends ConsumerWidget {
                 isBusiness
                     ? Icons.work_rounded
                     : isPersonal
-                        ? Icons.person_rounded
-                        : Icons.help_outline_rounded,
+                    ? Icons.person_rounded
+                    : Icons.help_outline_rounded,
                 size: 20,
                 color: isBusiness ? AppColors.accent : AppColors.textSecondary,
               ),
@@ -421,8 +473,8 @@ class _TripTile extends ConsumerWidget {
                         (isBusiness
                             ? 'Business drive'
                             : isPersonal
-                                ? 'Personal drive'
-                                : 'Needs a category'),
+                            ? 'Personal drive'
+                            : 'Needs a category'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
@@ -431,7 +483,9 @@ class _TripTile extends ConsumerWidget {
                   Text(
                     '${shortDate(trip.startedAt)} · ${timeOfDay(trip.startedAt)} · '
                     '${miles(trip.distanceMiles)}',
-                    style: t.bodySmall?.copyWith(color: AppColors.textSecondary),
+                    style: t.bodySmall?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                 ],
               ),
@@ -444,12 +498,16 @@ class _TripTile extends ConsumerWidget {
                   money(trip.deductionUsd),
                   style: t.titleSmall?.copyWith(
                     fontWeight: FontWeight.w800,
-                    color: isBusiness ? AppColors.accent : AppColors.textSecondary,
+                    color: isBusiness
+                        ? AppColors.accent
+                        : AppColors.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(centsPerMile(trip.ratePerMile),
-                    style: t.bodySmall?.copyWith(color: AppColors.textSecondary)),
+                Text(
+                  centsPerMile(trip.ratePerMile),
+                  style: t.bodySmall?.copyWith(color: AppColors.textSecondary),
+                ),
               ],
             ),
           ],
@@ -459,21 +517,25 @@ class _TripTile extends ConsumerWidget {
   }
 
   Widget _swipeBg(Alignment align, String label, IconData icon) => Container(
-        alignment: align,
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        decoration: BoxDecoration(
-          color: AppColors.accentDim,
-          borderRadius: BorderRadius.circular(20),
+    alignment: align,
+    padding: const EdgeInsets.symmetric(horizontal: 24),
+    decoration: BoxDecoration(
+      color: AppColors.accentDim,
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: AppColors.accent, size: 20),
+        const SizedBox(width: 8),
+        Text(
+          label,
+          style: const TextStyle(
+            color: AppColors.accent,
+            fontWeight: FontWeight.w800,
+          ),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: AppColors.accent, size: 20),
-            const SizedBox(width: 8),
-            Text(label,
-                style: const TextStyle(
-                    color: AppColors.accent, fontWeight: FontWeight.w800)),
-          ],
-        ),
-      );
+      ],
+    ),
+  );
 }
