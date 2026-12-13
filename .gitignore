@@ -55,3 +55,4 @@ video/promo/err.txt
 video/promo/snap.log
 video/promo/renders/*.mp4
 store/*.mp4
+build_log_*.txt
