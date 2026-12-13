@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
+import '../../core/brand.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../data/app_database.dart';
@@ -42,8 +43,11 @@ class HomeScreen extends ConsumerWidget {
           children: [
             Row(
               children: [
+                const MileLogMark(size: 30),
+                const SizedBox(width: 10),
                 Text('MileLog',
-                    style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w900)),
+                    style: t.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w900, letterSpacing: -0.6)),
                 const Spacer(),
                 if (kDebugMode && ref.watch(debugToolsProvider)) ...[
                   IconButton(
@@ -155,38 +159,78 @@ class _HeroCard extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     return AppCard(
       color: AppColors.surfaceHigh,
-      padding: const EdgeInsets.all(22),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '${summary.year} BUSINESS DEDUCTION',
-            style: t.labelSmall?.copyWith(
-              color: AppColors.textSecondary,
-              letterSpacing: 1.4,
-              fontWeight: FontWeight.w700,
+      padding: EdgeInsets.zero,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Stack(
+          children: [
+            // A route drawn faintly behind the number: depth without a bitmap.
+            const Positioned.fill(child: RouteWatermark(opacity: 0.14)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        '${summary.year} BUSINESS DEDUCTION',
+                        style: t.labelSmall?.copyWith(
+                          color: AppColors.textSecondary,
+                          letterSpacing: 1.4,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const Spacer(),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 9, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppColors.accent.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                              color: AppColors.accent.withValues(alpha: 0.35)),
+                        ),
+                        child: Text(
+                          'IRS 76¢/mi',
+                          style: t.labelSmall?.copyWith(
+                            color: AppColors.accent,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    money(summary.deductionUsd),
+                    style: t.displayMedium?.copyWith(
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -2.4,
+                      fontSize: 56,
+                      height: 1.0,
+                      color: AppColors.accent,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      _Stat(
+                          label: 'Business miles',
+                          value: miles(summary.businessMiles)),
+                      const SizedBox(width: 26),
+                      _Stat(
+                          label: 'Deductible drives',
+                          value: '${summary.businessTrips}'),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            money(summary.deductionUsd),
-            style: t.displayMedium?.copyWith(
-              fontWeight: FontWeight.w900,
-              letterSpacing: -2,
-              fontSize: 52,
-              height: 1.0,
-              color: AppColors.accent,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              _Stat(label: 'Business miles', value: miles(summary.businessMiles)),
-              const SizedBox(width: 22),
-              _Stat(label: 'Deductible drives', value: '${summary.businessTrips}'),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -241,7 +285,7 @@ class _FreeTierMeter extends ConsumerWidget {
                 const SizedBox(width: 8),
               ],
               Text(
-                isPro ? 'Pro · unlimited drives and exports' : 'Free drives this month',
+                isPro ? 'Pro active · unlimited drives and exports' : 'Free drives this month',
                 style: t.bodyMedium?.copyWith(
                   color: isPro ? AppColors.accent : AppColors.textSecondary,
                   fontWeight: isPro ? FontWeight.w700 : FontWeight.w400,

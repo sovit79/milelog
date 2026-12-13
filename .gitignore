@@ -46,3 +46,12 @@ app.*.map.json
 
 # Gradle build output
 android/build/
+
+# video project build artifacts
+video/promo/.hyperframes/
+video/promo/node_modules/
+video/promo/chk.json
+video/promo/err.txt
+video/promo/snap.log
+video/promo/renders/*.mp4
+store/*.mp4

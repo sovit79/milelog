@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_links.dart';
+import '../../core/brand.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import 'entitlement_controller.dart';
@@ -43,16 +44,28 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+      // The CTA is pinned: the offer, the bars and the button have to be on
+      // screen at the same time or the price argument is wasted.
+      body: Column(
         children: [
-          Text(
-            PaywallCopy.kicker,
-            style: t.labelMedium?.copyWith(
-              color: AppColors.accent,
-              letterSpacing: 1.6,
-              fontWeight: FontWeight.w800,
-            ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+              children: [
+          // The same mark as the home header: one brand, one drawing.
+          Row(
+            children: [
+              const MileLogMark(size: 24),
+              const SizedBox(width: 8),
+              Text(
+                PaywallCopy.kicker,
+                style: t.labelMedium?.copyWith(
+                  color: AppColors.accent,
+                  letterSpacing: 1.6,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
           Text(PaywallCopy.headline, style: t.displaySmall),
@@ -75,11 +88,6 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
             ),
             const SizedBox(height: 10),
           ],
-          const SizedBox(height: 6),
-          FilledButton(
-            onPressed: _purchase,
-            child: Text(PaywallCopy.cta),
-          ),
           if (kDebugMode) ...[
             const SizedBox(height: 4),
             TextButton(
@@ -122,7 +130,39 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
               ),
             ],
           ),
+              ],
+            ),
+          ),
+          _ctaBar(context),
         ],
+      ),
+    );
+  }
+
+  Widget _ctaBar(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(24, 12, 24, 12),
+        decoration: const BoxDecoration(
+          color: AppColors.ink,
+          border: Border(top: BorderSide(color: AppColors.line)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            FilledButton(
+              onPressed: _purchase,
+              child: Text(PaywallCopy.cta),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '7 days free, then \$29.99 a year. Cancel any time.',
+              style: t.bodySmall?.copyWith(color: AppColors.textSecondary),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -173,38 +213,112 @@ class _ComparisonCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    const competitor = FreeTier.competitorAnnualUsd;
+    const ours = FreeTier.annualPriceUsd;
     return AppCard(
       color: AppColors.surfaceHigh,
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (var i = 0; i < PaywallCopy.comparison.length; i++) ...[
-            if (i > 0) const Divider(height: 22),
-            Row(
-              children: [
-                Expanded(child: Text(PaywallCopy.comparison[i].$1,
-                    style: t.bodyLarge)),
-                Text(
-                  PaywallCopy.comparison[i].$2,
-                  style: t.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: i == PaywallCopy.comparison.length - 1
-                        ? AppColors.accent
-                        : AppColors.textPrimary,
-                  ),
+          // Bars, not rows: the 4.7x price gap is the whole argument, and a
+          // number alone does not show it.
+          _PriceBar(
+            label: 'MileIQ yearly',
+            price: '\$${competitor.toStringAsFixed(0)}',
+            ratio: 1,
+            color: AppColors.textSecondary,
+          ),
+          const SizedBox(height: 14),
+          _PriceBar(
+            label: 'MileLog yearly',
+            price: '\$${ours.toStringAsFixed(2)}',
+            ratio: ours / competitor,
+            color: AppColors.accent,
+            emphasize: true,
+          ),
+          const SizedBox(height: 16),
+          const Divider(height: 1),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Text('You keep', style: t.bodyLarge),
+              const Spacer(),
+              Text(
+                '\$${FreeTier.savedVsCompetitor.toStringAsFixed(0)} a year',
+                style: t.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.accent,
                 ),
-              ],
-            ),
-          ],
-          const SizedBox(height: 10),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              'Competitor price as of Jan 2026. MileLog: ${money(FreeTier.annualPriceUsd)} a year.',
-              style: t.bodySmall?.copyWith(color: AppColors.textSecondary),
-            ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Competitor price as of Jan 2026. MileLog: ${money(ours)} a year.',
+            style: t.bodySmall?.copyWith(color: AppColors.textSecondary),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _PriceBar extends StatelessWidget {
+  const _PriceBar({
+    required this.label,
+    required this.price,
+    required this.ratio,
+    required this.color,
+    this.emphasize = false,
+  });
+
+  final String label;
+  final String price;
+  final double ratio;
+  final Color color;
+  final bool emphasize;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              label,
+              style: t.bodyMedium?.copyWith(
+                color: emphasize ? AppColors.textPrimary : AppColors.textSecondary,
+                fontWeight: emphasize ? FontWeight.w700 : FontWeight.w400,
+              ),
+            ),
+            const Spacer(),
+            Text(
+              price,
+              style: t.titleSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: emphasize ? AppColors.accent : AppColors.textPrimary,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: ratio),
+          duration: const Duration(milliseconds: 650),
+          curve: Curves.easeOutCubic,
+          builder: (context, value, _) => ClipRRect(
+            borderRadius: BorderRadius.circular(7),
+            child: LinearProgressIndicator(
+              value: value,
+              minHeight: 10,
+              backgroundColor: AppColors.line,
+              valueColor: AlwaysStoppedAnimation(color),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
