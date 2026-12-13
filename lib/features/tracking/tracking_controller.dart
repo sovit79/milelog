@@ -20,6 +20,8 @@ final trackingSnapshotProvider =
 class TrackingController extends Notifier<TrackingSnapshot> {
   TrackingEngine? _engine;
   Timer? _replayTimer;
+  bool _enabled = false;
+  bool _attached = false;
 
   @override
   TrackingSnapshot build() {
@@ -34,7 +36,13 @@ class TrackingController extends Notifier<TrackingSnapshot> {
   TrackingEngine get engine => _engine ??= TrackingEngine(
         sink: RepositoryTripSink(ref.read(tripRepositoryProvider)),
         onSnapshot: (snapshot) {
-          state = snapshot;
+          // Keep the "recorder is running" flag across engine snapshots.
+          state = TrackingSnapshot(
+            state: snapshot.state,
+            liveMiles: snapshot.liveMiles,
+            startedAt: snapshot.startedAt,
+            enabled: _enabled,
+          );
           // The lock screen should say the same thing as the HUD.
           unawaited(ref.read(liveRecordingServiceProvider).update(
                 recording: snapshot.isRecording,
@@ -51,6 +59,10 @@ class TrackingController extends Notifier<TrackingSnapshot> {
   /// missing, then starts the foreground service before touching GPS — the
   /// service is what keeps the process alive once the screen goes off.
   Future<bool> startPlatformTracking() async {
+    // A second tap must not attach a second set of listeners: duplicate GPS
+    // fixes would be counted twice and the trip distance would double.
+    if (_enabled) return true;
+
     final permissions = ref.read(permissionSnapshotProvider.notifier);
     await permissions.refresh();
 
@@ -71,17 +83,26 @@ class TrackingController extends Notifier<TrackingSnapshot> {
       // Three signals, in the order that costs least: motion activity, car
       // Bluetooth, then GPS speed as the fallback. All three are optional; the
       // engine keeps working with whichever ones are alive.
-      final isAndroid = Platform.isAndroid;
-      await engine.attach(
-        gps: GeolocatorFixSource(),
-        activity: isAndroid ? AndroidActivitySource() : null,
-        bluetooth: isAndroid ? AndroidCarBluetoothSource() : null,
-      );
+      if (!_attached) {
+        final isAndroid = Platform.isAndroid;
+        await engine.attach(
+          gps: GeolocatorFixSource(),
+          activity: isAndroid ? AndroidActivitySource() : null,
+          bluetooth: isAndroid ? AndroidCarBluetoothSource() : null,
+        );
+        _attached = true;
+      }
     } catch (_) {
       // No location services / plugin missing: the app keeps working, it just
       // does not record.
       return false;
     }
+    _enabled = true;
+    state = TrackingSnapshot(
+      state: engine.state,
+      liveMiles: engine.liveMiles,
+      enabled: true,
+    );
     return true;
   }
 
@@ -89,6 +110,8 @@ class TrackingController extends Notifier<TrackingSnapshot> {
     engine.stop(DateTime.now());
     await _engine?.detach();
     _engine = null;
+    _attached = false;
+    _enabled = false;
     await ref.read(liveRecordingServiceProvider).stop();
     state = TrackingSnapshot.idle;
   }

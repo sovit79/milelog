@@ -12,11 +12,18 @@ class TrackingSnapshot {
     required this.state,
     required this.liveMiles,
     this.startedAt,
+    this.enabled = false,
   });
 
   final TrackingState state;
   final double liveMiles;
   final DateTime? startedAt;
+
+  /// The recorder is running (service up, sources attached) even if no drive is
+  /// under way. Without this the card would say "off" while the notification
+  /// says "watching for drives", and the user would tap Enable again — which
+  /// used to attach a second set of listeners and double-count miles.
+  final bool enabled;
 
   bool get isRecording => state == TrackingState.tracking;
   bool get isArmed => state == TrackingState.armed;

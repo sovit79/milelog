@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
 import '../../core/theme.dart';
-import '../../domain/tracking/tracking_state_machine.dart';
 import '../paywall/entitlement_controller.dart';
 import '../paywall/paywall_screen.dart';
 import 'tracking_controller.dart';
@@ -63,14 +62,19 @@ class TrackingStatusView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final (color, label) = switch (snapshot.state) {
-      TrackingState.tracking => (
+    // Four states, matching the ongoing notification word for word. "Watching
+    // for drives" fills the gap between tapping Enable and the first trip: the
+    // recorder is running, so the card must not claim it is off.
+    final (color, label) = switch (snapshot) {
+      _ when snapshot.isRecording => (
           AppColors.accent,
           'Recording · ${snapshot.liveMiles.toStringAsFixed(1)} mi',
         ),
-      TrackingState.armed => (AppColors.warn, 'Armed · waiting for speed'),
+      _ when snapshot.isArmed => (AppColors.warn, 'Armed · waiting for speed'),
+      _ when snapshot.enabled => (AppColors.accent, 'Watching for drives'),
       _ => (AppColors.textSecondary, 'Auto-tracking off'),
     };
+    final running = snapshot.enabled || snapshot.isRecording;
 
     return AppCard(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -91,7 +95,7 @@ class TrackingStatusView extends StatelessWidget {
               ),
             ),
           ),
-          if (snapshot.isRecording)
+          if (running)
             TextButton(onPressed: onStop, child: const Text('Stop'))
           else
             TextButton(onPressed: onEnable, child: const Text('Enable')),

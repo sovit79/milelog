@@ -34,7 +34,7 @@ void main() {
   setUpAll(_loadFonts);
 
   testWidgets('golden: recorder states', (tester) async {
-    tester.view.physicalSize = const Size(420 * 2, 320 * 2);
+    tester.view.physicalSize = const Size(420 * 2, 400 * 2);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -51,6 +51,15 @@ void main() {
               TrackingStatusView(
                 snapshot: TrackingSnapshot.idle,
                 onEnable: () {},
+              ),
+              const SizedBox(height: 12),
+              TrackingStatusView(
+                snapshot: const TrackingSnapshot(
+                  state: TrackingState.idle,
+                  liveMiles: 0,
+                  enabled: true,
+                ),
+                onStop: () {},
               ),
               const SizedBox(height: 12),
               TrackingStatusView(
