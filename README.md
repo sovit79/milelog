@@ -40,6 +40,9 @@ flutter test test/golden/screens_golden_test.dart --update-goldens
 | 4-step onboarding (profile → estimate → permissions) | `lib/features/onboarding/` |
 | Paywall + free-tier gate (40 drives/month) | `lib/features/paywall/` |
 | Trip list with swipe-to-classify, live recorder HUD | `lib/features/home/`, `lib/features/tracking/` |
+| Entitlements + free-tier gate | `lib/domain/entitlements/`, `lib/features/paywall/` |
+| Play listing assets (5 screenshots, banner, icon) | `store/` |
+| Submission pack (permission declaration, listing copy, data safety) | `docs/PLAY_SUBMISSION.md` |
 | Privacy policy + terms (ready to host) | `docs/privacy-policy.html`, `docs/terms.html` |
 
 ## Not built yet (roadmap weeks 2–6)

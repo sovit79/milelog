@@ -45,7 +45,7 @@ class HomeScreen extends ConsumerWidget {
                 Text('MileLog',
                     style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w900)),
                 const Spacer(),
-                if (kDebugMode) ...[
+                if (kDebugMode && ref.watch(debugToolsProvider)) ...[
                   IconButton(
                     tooltip: 'Simulate a drive',
                     onPressed: () async {
@@ -235,37 +235,50 @@ class _FreeTierMeter extends ConsumerWidget {
         children: [
           Row(
             children: [
+              if (isPro) ...[
+                const Icon(Icons.check_circle_rounded,
+                    color: AppColors.accent, size: 18),
+                const SizedBox(width: 8),
+              ],
               Text(
-                isPro ? 'Pro plan' : 'Free drives this month',
-                style: t.bodyMedium?.copyWith(color: AppColors.textSecondary),
+                isPro ? 'Pro · unlimited drives and exports' : 'Free drives this month',
+                style: t.bodyMedium?.copyWith(
+                  color: isPro ? AppColors.accent : AppColors.textSecondary,
+                  fontWeight: isPro ? FontWeight.w700 : FontWeight.w400,
+                ),
               ),
               const Spacer(),
-              Text(
-                isPro ? 'Unlimited' : '$used / $free',
-                style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800),
-              ),
+              if (!isPro)
+                Text(
+                  '$used / $free',
+                  style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                ),
             ],
           ),
-          const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: LinearProgressIndicator(
-              value: isPro ? 1 : ratio,
-              minHeight: 8,
-              backgroundColor: AppColors.line,
-              valueColor: AlwaysStoppedAnimation(
-                  atLimit ? AppColors.warn : AppColors.accent),
+          // No bar on Pro: a full progress bar next to "unlimited" reads as a
+          // limit that has been hit.
+          if (!isPro) ...[
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: ratio,
+                minHeight: 8,
+                backgroundColor: AppColors.line,
+                valueColor: AlwaysStoppedAnimation(
+                    atLimit ? AppColors.warn : AppColors.accent),
+              ),
             ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            EntitlementRules.statusLine(
-              entitlement: entitlement,
-              tripsThisMonth: used,
-              now: DateTime.now(),
+            const SizedBox(height: 10),
+            Text(
+              EntitlementRules.statusLine(
+                entitlement: entitlement,
+                tripsThisMonth: used,
+                now: DateTime.now(),
+              ),
+              style: t.bodySmall?.copyWith(color: AppColors.textSecondary),
             ),
-            style: t.bodySmall?.copyWith(color: AppColors.textSecondary),
-          ),
+          ],
         ],
       ),
     );
@@ -307,7 +320,6 @@ class _TripTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = Theme.of(context).textTheme;
-    final repo = ref.read(tripRepositoryProvider);
     final isBusiness = trip.category == TripCategory.business;
     final isPersonal = trip.category == TripCategory.personal;
 
@@ -319,12 +331,14 @@ class _TripTile extends ConsumerWidget {
       secondaryBackground:
           _swipeBg(Alignment.centerRight, 'Personal', Icons.person_rounded),
       confirmDismiss: (direction) async {
-        await repo.setCategory(
-          trip,
-          direction == DismissDirection.startToEnd
-              ? TripCategory.business
-              : TripCategory.personal,
-        );
+        // Resolved here, not in build: rendering a row must not open the
+        // database.
+        await ref.read(tripRepositoryProvider).setCategory(
+              trip,
+              direction == DismissDirection.startToEnd
+                  ? TripCategory.business
+                  : TripCategory.personal,
+            );
         return false;
       },
       child: AppCard(

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -15,6 +16,10 @@ import '../domain/tax/tax_rate.dart';
 import '../domain/tracking/tracking_enums.dart';
 
 // ---------------------------------------------------------------- platform
+
+/// Hacky-looking tools that must never appear in a release or a store
+/// screenshot. Overridable, so screenshot tests can hide them.
+final debugToolsProvider = Provider<bool>((ref) => kDebugMode);
 
 /// Injected in `main()` after `SharedPreferences.getInstance()`.
 final sharedPreferencesProvider = Provider<SharedPreferences>(

@@ -328,11 +328,30 @@ class _RowTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '${row.from} → ${row.to}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: t.bodyMedium,
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        row.from,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.bodyMedium,
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Icon(Icons.arrow_forward_rounded,
+                          size: 13, color: AppColors.textSecondary),
+                    ),
+                    Flexible(
+                      child: Text(
+                        row.to,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.bodyMedium,
+                      ),
+                    ),
+                  ],
                 ),
                 Text(
                   row.purpose,
