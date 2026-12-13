@@ -120,25 +120,41 @@ No user-generated content, no ads, no in-app purchases of virtual goods, no
 data collection for advertising → expect **Everyone / PEGI 3**. The app does sell
 a subscription, which the questionnaire asks about separately.
 
-## 6. Build and upload
+## 6. Build and upload — done, matches the other apps
+
+Same layout as PixSweep and 리알림:
+
+- Keystore `~/src/milelog-secrets/milelog-release.jks` (RSA 2048, 10,000 days,
+  alias `upload`), password in `~/src/milelog-secrets/keystore.properties`.
+- Copy of that file at `android/keystore.properties` (gitignored). `storeFile`
+  points at the secrets dir, so the key never enters the repo.
+- `android/app/build.gradle.kts` loads it and falls back to debug signing when
+  the file is absent, so a clone still builds.
+- **Back this up.** Without the keystore or its password you can never update
+  the app again; Play cannot reset an upload key without a support request.
 
 ```bash
-flutter build appbundle --release
-# -> build/app/outputs/bundle/release/app-release.aab
+flutter build appbundle --release     # -> build/app/outputs/bundle/release/app-release.aab
 ```
 
-**Blocker [you]:** the template signs release builds with the *debug* key. Play
-will reject that. A real upload keystore is needed:
+Verify the signature before every upload:
 
 ```bash
-keytool -genkey -v -keystore ~/milelog-upload.jks -keyalg RSA -keysize 2048 \
-        -validity 10000 -alias upload
+keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab
+# Owner: CN=Sovit Kim, O=MileLog … SHA-256: 21:63:64:D6:…
 ```
 
-then `android/key.properties` + `signingConfigs.release` in
-`android/app/build.gradle.kts`. I can wire that file if you want, but the
-keystore and passwords are yours to create and keep — losing it means never
-being able to update the app.
+Play Console state (2026-12-13):
+
+- App `MileLog: Mileage Tracker`, id `4976176219384481053`, package
+  `com.sovit.milelog`, free, default language en-US.
+- Internal test release **1 (1.0.0)** published, 9.65 MB, minSdk 24 / targetSdk 36.
+- Testers: existing list `이메일리스트테스트` (10 accounts), track active.
+
+Still required before a closed/production track: app content declarations
+(privacy policy URL, data safety, content rating, ads), store listing text and
+graphics, then the closed test with 12 testers for 14 days.
+
 
 ## 7. Internal testing track
 
