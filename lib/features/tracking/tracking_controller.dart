@@ -121,6 +121,10 @@ class TrackingController extends Notifier<TrackingSnapshot> {
   /// without a car. Timestamps are synthetic, so behaviour matches a real drive.
   Future<void> replayDemoDrive() async {
     if (_replayTimer != null) return;
+    // Live GPS must not interleave with the synthetic drive: a real fix in
+    // between turns a 3-mile QA trip into a cross-country one. Detach the
+    // sources for the replay and reattach afterwards when tracking is on.
+    await engine.detach();
     final fixes = demoDriveFixes();
     var index = 0;
 
@@ -137,6 +141,18 @@ class TrackingController extends Notifier<TrackingSnapshot> {
     await completer.future;
     await Future<void>.delayed(const Duration(milliseconds: 150));
     ref.invalidate(recentTripsProvider);
+    if (_enabled) {
+      try {
+        final isAndroid = Platform.isAndroid;
+        await engine.attach(
+          gps: GeolocatorFixSource(),
+          activity: isAndroid ? AndroidActivitySource() : null,
+          bluetooth: isAndroid ? AndroidCarBluetoothSource() : null,
+        );
+      } catch (_) {
+        // Reattach failure only stops live tracking; the trip is already saved.
+      }
+    }
   }
 
   /// Feeds one sample. Used by the debug sheet and by tests.
