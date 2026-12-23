@@ -55,15 +55,8 @@ class _PermissionsStepState extends ConsumerState<PermissionsStep>
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
       children: [
-        Text(
-          OnboardingCopy.permissionKicker,
-          style: t.labelMedium?.copyWith(
-            color: AppColors.accent,
-            letterSpacing: 1.6,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 14),
+        const SectionLabel(OnboardingCopy.permissionKicker),
+        const SizedBox(height: 12),
         Text(OnboardingCopy.permissionTitle, style: t.headlineMedium),
         const SizedBox(height: 8),
         Text(OnboardingCopy.permissionSubtitle,

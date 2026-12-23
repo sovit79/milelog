@@ -14,14 +14,7 @@ class WelcomeStep extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
       children: [
         const SizedBox(height: 8),
-        Text(
-          OnboardingCopy.welcomeKicker,
-          style: t.labelMedium?.copyWith(
-            color: AppColors.accent,
-            letterSpacing: 1.6,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
+        const SectionLabel(OnboardingCopy.welcomeKicker),
         const SizedBox(height: 14),
         Text(OnboardingCopy.welcomeTitle, style: t.displaySmall),
         const SizedBox(height: 14),
@@ -59,8 +52,7 @@ class _LiveDrivePreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return AppCard(
-      color: AppColors.accentDim,
-      borderColor: AppColors.accent.withValues(alpha: 0.35),
+      color: AppColors.surfaceHigh,
       child: Row(
         children: [
           Container(

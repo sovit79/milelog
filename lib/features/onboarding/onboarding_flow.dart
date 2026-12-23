@@ -74,8 +74,12 @@ class OnboardingFlow extends ConsumerWidget {
                 ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+            Container(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
+              decoration: const BoxDecoration(
+                color: AppColors.ink,
+                border: Border(top: BorderSide(color: AppColors.line)),
+              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [

@@ -180,11 +180,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     );
   }
 
-  TextStyle? _kicker(TextTheme t) => t.labelMedium?.copyWith(
-        color: AppColors.accent,
-        letterSpacing: 1.4,
-        fontWeight: FontWeight.w800,
-      );
+  TextStyle? _kicker(TextTheme t) => AppType.label;
 
   Future<void> _export({required bool pdf}) async {
     // Exports are the paid feature: the data stays free, the paperwork does not.
@@ -243,33 +239,32 @@ class _SummaryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'DEDUCTION',
-            style: t.labelSmall?.copyWith(
-              color: AppColors.textSecondary,
-              letterSpacing: 1.4,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 6),
+          const SectionLabel('DEDUCTION'),
+          const SizedBox(height: 8),
           Text(
             money(report.businessDeductionUsd),
-            style: t.displayMedium?.copyWith(
-              fontSize: 48,
-              fontWeight: FontWeight.w900,
-              letterSpacing: -1.5,
-              height: 1.0,
-              color: AppColors.accent,
-            ),
+            style: AppType.display.copyWith(fontSize: 46),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
+          const Divider(height: 1, color: AppColors.line),
+          const SizedBox(height: 14),
           Row(
             children: [
-              _Stat(label: 'Business miles', value: milesInt(report.businessMiles)),
-              const SizedBox(width: 24),
-              _Stat(label: 'Trips', value: '${report.rows.length}'),
-              const SizedBox(width: 24),
-              _Stat(label: 'Personal', value: milesInt(report.personalMiles)),
+              Expanded(
+                child: _Stat(
+                  label: 'Business miles',
+                  value: milesInt(report.businessMiles),
+                ),
+              ),
+              Expanded(
+                child: _Stat(label: 'Trips', value: '${report.rows.length}'),
+              ),
+              Expanded(
+                child: _Stat(
+                  label: 'Personal miles',
+                  value: milesInt(report.personalMiles),
+                ),
+              ),
             ],
           ),
           if (report.usedFallbackRate) ...[
@@ -368,7 +363,7 @@ class _RowTile extends StatelessWidget {
             children: [
               Text(money(row.deductionUsd),
                   style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w800)),
-              Text('${row.miles.toStringAsFixed(1)} mi · ${centsPerMile(row.ratePerMile)}',
+              Text('${row.miles.toStringAsFixed(1)} mi · ${centsPerMile(row.ratePerMile)}/mi',
                   style: t.bodySmall?.copyWith(color: AppColors.textSecondary)),
             ],
           ),

@@ -26,7 +26,7 @@ class OnboardingCopy {
 
   // Step 3 — the estimate
   static const estimateKicker = 'YOUR 2026 ESTIMATE';
-  static const estimateTitle = 'This is what you are leaving on the road.';
+  static const estimateTitle = 'What your business miles\nare worth this year.';
   static const estimateCta = 'Start tracking my miles';
   static const estimateDisclaimer =
       'An estimate, not tax advice. Your real deduction depends on the miles '

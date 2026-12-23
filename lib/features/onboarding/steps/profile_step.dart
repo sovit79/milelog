@@ -18,15 +18,8 @@ class ProfileStep extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
       children: [
-        Text(
-          OnboardingCopy.profileKicker,
-          style: t.labelMedium?.copyWith(
-            color: AppColors.accent,
-            letterSpacing: 1.6,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 14),
+        const SectionLabel(OnboardingCopy.profileKicker),
+        const SizedBox(height: 12),
         Text(OnboardingCopy.profileTitle, style: t.headlineMedium),
         const SizedBox(height: 8),
         Text(OnboardingCopy.profileSubtitle,

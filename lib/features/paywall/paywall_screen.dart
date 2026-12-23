@@ -59,11 +59,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                     const SizedBox(width: 8),
                     Text(
                       PaywallCopy.kicker,
-                      style: t.labelMedium?.copyWith(
-                        color: AppColors.accent,
-                        letterSpacing: 1.6,
-                        fontWeight: FontWeight.w800,
-                      ),
+                      style: AppType.label.copyWith(letterSpacing: 1.6),
                     ),
                   ],
                 ),
@@ -157,7 +153,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
             FilledButton(onPressed: _purchase, child: Text(PaywallCopy.cta)),
             const SizedBox(height: 6),
             Text(
-              '7 days free, then \$29.99 a year. Cancel any time.',
+              PaywallCopy.ctaNote,
               style: t.bodySmall?.copyWith(color: AppColors.textSecondary),
             ),
           ],
@@ -228,17 +224,17 @@ class _ComparisonCard extends StatelessWidget {
           // Bars, not rows: the 4.7x price gap is the whole argument, and a
           // number alone does not show it.
           _PriceBar(
-            label: 'MileIQ yearly',
+            label: 'Other mileage apps',
             price: '\$${competitor.toStringAsFixed(0)}',
             ratio: 1,
-            color: AppColors.textSecondary,
+            color: AppColors.textMuted,
           ),
           const SizedBox(height: 14),
           _PriceBar(
             label: 'MileLog yearly',
             price: '\$${ours.toStringAsFixed(2)}',
             ratio: ours / competitor,
-            color: AppColors.accent,
+            color: AppColors.textPrimary,
             emphasize: true,
           ),
           const SizedBox(height: 16),
@@ -251,15 +247,16 @@ class _ComparisonCard extends StatelessWidget {
               Text(
                 '\$${FreeTier.savedVsCompetitor.toStringAsFixed(0)} a year',
                 style: t.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w900,
-                  color: AppColors.accent,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.money,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 8),
           Text(
-            'Competitor price as of Jan 2026. MileLog: ${money(ours)} a year.',
+            'Typical price of the better-known mileage apps, January 2026. '
+            'MileLog: ${money(ours)} a year.',
             style: t.bodySmall?.copyWith(color: AppColors.textSecondary),
           ),
         ],
@@ -305,7 +302,7 @@ class _PriceBar extends StatelessWidget {
               price,
               style: t.titleSmall?.copyWith(
                 fontWeight: FontWeight.w800,
-                color: emphasize ? AppColors.accent : AppColors.textPrimary,
+                color: AppColors.textPrimary,
               ),
             ),
           ],
@@ -352,10 +349,10 @@ class _FeatureRow extends StatelessWidget {
           width: 38,
           height: 38,
           decoration: BoxDecoration(
-            color: AppColors.accentDim,
+            color: AppColors.surfaceHigh,
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Icon(_icon, color: AppColors.accent, size: 20),
+          child: Icon(_icon, color: AppColors.textPrimary, size: 20),
         ),
         const SizedBox(width: 12),
         Expanded(

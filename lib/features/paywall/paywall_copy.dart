@@ -34,6 +34,8 @@ class PaywallCopy {
   ];
 
   static const cta = 'Start 7-day free trial';
+  static const ctaNote =
+      '7 days free, then \$29.99 a year. Cancel any time.';
   static const ctaNoTrial = 'Subscribe';
 
   static const finePrint =

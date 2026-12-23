@@ -62,43 +62,65 @@ class TrackingStatusView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    // Four states, matching the ongoing notification word for word. "Watching
-    // for drives" fills the gap between tapping Enable and the first trip: the
-    // recorder is running, so the card must not claim it is off.
-    final (color, label) = switch (snapshot) {
+    // Four states, matching the ongoing notification word for word. Only the
+    // dot carries color — recording/watching mint, armed amber, off neutral —
+    // and the label stays white so state reads at a glance without shouting.
+    final (dot, label) = switch (snapshot) {
       _ when snapshot.isRecording => (
           AppColors.accent,
-          'Recording · ${snapshot.liveMiles.toStringAsFixed(1)} mi',
+          'Recording \u00B7 ${snapshot.liveMiles.toStringAsFixed(1)} mi',
         ),
-      _ when snapshot.isArmed => (AppColors.warn, 'Armed · waiting for speed'),
+      _ when snapshot.isArmed => (AppColors.warn, 'Armed \u00B7 waiting for speed'),
       _ when snapshot.enabled => (AppColors.accent, 'Watching for drives'),
-      _ => (AppColors.textSecondary, 'Auto-tracking off'),
+      _ => (AppColors.textMuted, 'Auto-tracking off'),
     };
     final running = snapshot.enabled || snapshot.isRecording;
 
     return AppCard(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
       child: Row(
         children: [
           Container(
             width: 9,
             height: 9,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               label,
               style: t.bodyMedium?.copyWith(
-                color: color,
-                fontWeight: FontWeight.w700,
+                color: running
+                    ? AppColors.textPrimary
+                    : AppColors.textSecondary,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
-          if (running)
-            TextButton(onPressed: onStop, child: const Text('Stop'))
-          else
-            TextButton(onPressed: onEnable, child: const Text('Enable')),
+          const SizedBox(width: 8),
+          // Filled pill: this is the one action on the home screen.
+          FilledButton(
+            onPressed: running ? onStop : onEnable,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(84, 40),
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              backgroundColor: running
+                  ? AppColors.surfaceHigh
+                  : AppColors.accent,
+              foregroundColor: running
+                  ? AppColors.textPrimary
+                  : const Color(0xFF04150E),
+              side: running ? const BorderSide(color: AppColors.line) : null,
+              textStyle: t.labelLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            child: Text(running ? 'Stop' : 'Enable'),
+          ),
         ],
       ),
     );

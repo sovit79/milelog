@@ -15,6 +15,7 @@ import '../paywall/paywall_screen.dart';
 import '../reports/report_screen.dart';
 import '../tracking/tracking_controller.dart';
 import '../tracking/tracking_status_card.dart';
+import '../trips/manual_trip_sheet.dart';
 import '../trips/trip_geocoding.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -25,6 +26,9 @@ class HomeScreen extends ConsumerWidget {
     final summary = ref.watch(yearSummaryProvider);
     final tripsAsync = ref.watch(recentTripsProvider);
     final monthCount = ref.watch(monthTripCountProvider).valueOrNull ?? 0;
+    final isPro = ref
+        .watch(entitlementProvider)
+        .isActiveAt(DateTime.now());
     final t = Theme.of(context).textTheme;
 
     // Fill missing start/end addresses in the background. Idempotent: rows that
@@ -48,7 +52,7 @@ class HomeScreen extends ConsumerWidget {
                 Text(
                   'MileLog',
                   style: t.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w800,
                     letterSpacing: -0.6,
                   ),
                 ),
@@ -95,13 +99,23 @@ class HomeScreen extends ConsumerWidget {
                             ),
                           ),
                         ],
-                        TextButton(
-                          onPressed: () => ReportScreen.open(context),
-                          child: const Text('Report'),
+                        AppChip(
+                          label: 'Report',
+                          icon: Icons.description_outlined,
+                          onTap: () => ReportScreen.open(context),
                         ),
-                        TextButton(
-                          onPressed: () => PaywallScreen.open(context),
-                          child: const Text('Pro'),
+                        const SizedBox(width: 8),
+                        // Neutral outline: subscription never competes with the
+                        // single mint action on the screen.
+                        AppChip(
+                          label: isPro ? 'Pro' : 'Go Pro',
+                          icon: isPro
+                              ? Icons.verified_rounded
+                              : Icons.auto_awesome_outlined,
+                          color: isPro
+                              ? AppColors.textSecondary
+                              : AppColors.proOutline,
+                          onTap: () => PaywallScreen.open(context),
                         ),
                       ],
                     ),
@@ -109,42 +123,29 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 14),
             const TrackingStatusCard(),
             const SizedBox(height: 18),
             _HeroCard(summary: summary),
-            const SizedBox(height: 14),
-            _FreeTierMeter(used: monthCount),
-            const SizedBox(height: 22),
+            if (!isPro) ...[
+              const SizedBox(height: 14),
+              _FreeTierMeter(used: monthCount),
+            ],
+            const SizedBox(height: 24),
             Row(
               children: [
-                Text('Recent drives', style: t.titleLarge),
+                const SectionLabel('RECENT DRIVES'),
                 const Spacer(),
                 if (summary.unclassifiedCount > 0)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.warn.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: AppColors.warn.withValues(alpha: 0.4),
-                      ),
-                    ),
-                    child: Text(
-                      '${summary.unclassifiedCount} to classify',
-                      style: const TextStyle(
-                        color: AppColors.warn,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12,
-                      ),
-                    ),
+                  AppChip(
+                    label: '${summary.unclassifiedCount} to classify',
+                    icon: Icons.error_outline_rounded,
+                    color: AppColors.warn,
+                    filled: true,
                   ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             tripsAsync.when(
               loading: () => const Padding(
                 padding: EdgeInsets.symmetric(vertical: 40),
@@ -183,78 +184,65 @@ class _HeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
+    final hasAmount = summary.deductionUsd > 0;
     return AppCard(
       color: AppColors.surfaceHigh,
       padding: EdgeInsets.zero,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         child: Stack(
           children: [
-            // A route drawn faintly behind the number: depth without a bitmap.
-            const Positioned.fill(child: RouteWatermark(opacity: 0.14)),
             Padding(
-              padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
+              padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Text(
-                        '${summary.year} BUSINESS DEDUCTION',
-                        style: t.labelSmall?.copyWith(
-                          color: AppColors.textSecondary,
-                          letterSpacing: 1.4,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      Expanded(
+                        child: SectionLabel('${summary.year} BUSINESS DEDUCTION'),
                       ),
-                      const Spacer(),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.accent.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: AppColors.accent.withValues(alpha: 0.35),
-                          ),
-                        ),
-                        child: Text(
-                          'IRS 76¢/mi',
-                          style: t.labelSmall?.copyWith(
-                            color: AppColors.accent,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.4,
-                          ),
-                        ),
+                      // Static reference text, not a chip: chips on this screen
+                      // are things you can tap.
+                      Text(
+                        'IRS ${centsPerMile(hasAmount && summary.businessMiles > 0 ? summary.deductionUsd / summary.businessMiles : 0.76)}/mi',
+                        style: AppType.caption,
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 14),
+                  // Money is white; when there is nothing yet it dims so a zero
+                  // does not shout like a result.
                   Text(
                     money(summary.deductionUsd),
-                    style: t.displayMedium?.copyWith(
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -2.4,
-                      fontSize: 56,
-                      height: 1.0,
-                      color: AppColors.accent,
-                      fontFeatures: const [FontFeature.tabularFigures()],
+                    style: AppType.display.copyWith(
+                      color: hasAmount
+                          ? AppColors.money
+                          : AppColors.textMuted,
                     ),
                   ),
+                  const SizedBox(height: 18),
+                  const Divider(height: 1, color: AppColors.line),
                   const SizedBox(height: 14),
                   Row(
                     children: [
-                      _Stat(
-                        label: 'Business miles',
-                        value: miles(summary.businessMiles),
+                      Expanded(
+                        child: _Stat(
+                          label: 'Business miles',
+                          value: miles(summary.businessMiles),
+                        ),
                       ),
-                      const SizedBox(width: 26),
-                      _Stat(
-                        label: 'Deductible drives',
-                        value: '${summary.businessTrips}',
+                      Container(
+                        width: 1,
+                        height: 34,
+                        color: AppColors.line,
+                        margin: const EdgeInsets.symmetric(horizontal: 16),
+                      ),
+                      Expanded(
+                        child: _Stat(
+                          label: 'Deductible drives',
+                          value: '${summary.businessTrips}',
+                        ),
                       ),
                     ],
                   ),
@@ -280,11 +268,8 @@ class _Stat extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: t.bodySmall?.copyWith(color: AppColors.textSecondary),
-        ),
-        const SizedBox(height: 2),
+        Text(label, style: AppType.caption.copyWith(color: AppColors.textSecondary)),
+        const SizedBox(height: 3),
         Text(
           value,
           style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
@@ -303,68 +288,52 @@ class _FreeTierMeter extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = Theme.of(context).textTheme;
     final entitlement = ref.watch(entitlementProvider);
-    final isPro = entitlement.isActiveAt(DateTime.now());
     final free = FreeTier.freeTripsPerMonth;
-    final ratio = isPro ? 0.0 : (used / free).clamp(0.0, 1.0);
-    final atLimit = !isPro && used >= free;
+    final ratio = (used / free).clamp(0.0, 1.0);
+    final atLimit = used >= free;
 
     return AppCard(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              if (isPro) ...[
-                const Icon(
-                  Icons.check_circle_rounded,
-                  color: AppColors.accent,
-                  size: 18,
-                ),
-                const SizedBox(width: 8),
-              ],
               Text(
-                isPro
-                    ? 'Pro active · unlimited drives and exports'
-                    : 'Free drives this month',
-                style: t.bodyMedium?.copyWith(
-                  color: isPro ? AppColors.accent : AppColors.textSecondary,
-                  fontWeight: isPro ? FontWeight.w700 : FontWeight.w400,
-                ),
+                'Free drives this month',
+                style: t.bodyMedium?.copyWith(color: AppColors.textSecondary),
               ),
               const Spacer(),
-              if (!isPro)
-                Text(
-                  '$used / $free',
-                  style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+              Text(
+                '$used / $free',
+                style: t.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: atLimit ? AppColors.warn : AppColors.textPrimary,
                 ),
+              ),
             ],
           ),
-          // No bar on Pro: a full progress bar next to "unlimited" reads as a
-          // limit that has been hit.
-          if (!isPro) ...[
-            const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: LinearProgressIndicator(
-                value: ratio,
-                minHeight: 8,
-                backgroundColor: AppColors.line,
-                valueColor: AlwaysStoppedAnimation(
-                  atLimit ? AppColors.warn : AppColors.accent,
-                ),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: ratio,
+              minHeight: 6,
+              backgroundColor: AppColors.line,
+              valueColor: AlwaysStoppedAnimation(
+                atLimit ? AppColors.warn : AppColors.accent,
               ),
             ),
-            const SizedBox(height: 10),
-            Text(
-              EntitlementRules.statusLine(
-                entitlement: entitlement,
-                tripsThisMonth: used,
-                now: DateTime.now(),
-              ),
-              style: t.bodySmall?.copyWith(color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            EntitlementRules.statusLine(
+              entitlement: entitlement,
+              tripsThisMonth: used,
+              now: DateTime.now(),
             ),
-          ],
+            style: AppType.caption,
+          ),
         ],
       ),
     );
@@ -378,22 +347,36 @@ class _EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return AppCard(
-      padding: const EdgeInsets.symmetric(vertical: 34, horizontal: 20),
+      padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
       child: Column(
         children: [
-          const Icon(
-            Icons.directions_car_rounded,
-            size: 38,
-            color: AppColors.textSecondary,
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceHigh,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: const Icon(
+              Icons.directions_car_rounded,
+              size: 26,
+              color: AppColors.textSecondary,
+            ),
           ),
-          const SizedBox(height: 12),
-          Text('No drives yet', style: t.titleMedium),
+          const SizedBox(height: 14),
+          Text('No drives yet', style: AppType.title),
           const SizedBox(height: 6),
           Text(
-            'Drive somewhere. If the app is armed, the trip shows up here a few '
-            'minutes after you park.',
+            'Turn on auto-tracking above and your first trip shows up here a '
+            'few minutes after you park.',
             textAlign: TextAlign.center,
-            style: t.bodyMedium?.copyWith(color: AppColors.textSecondary),
+            style: t.bodyMedium,
+          ),
+          const SizedBox(height: 18),
+          OutlinedButton.icon(
+            onPressed: () => ManualTripSheet.open(context),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: const Text('Add a drive manually'),
           ),
         ],
       ),
@@ -440,18 +423,15 @@ class _TripTile extends ConsumerWidget {
         return false;
       },
       child: AppCard(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(
           children: [
             Container(
-              width: 42,
-              height: 42,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
                 color: isBusiness ? AppColors.accentDim : AppColors.surfaceHigh,
-                borderRadius: BorderRadius.circular(13),
-                border: Border.all(
-                  color: isBusiness ? AppColors.accent : AppColors.line,
-                ),
+                borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(
                 isBusiness
@@ -459,8 +439,12 @@ class _TripTile extends ConsumerWidget {
                     : isPersonal
                     ? Icons.person_rounded
                     : Icons.help_outline_rounded,
-                size: 20,
-                color: isBusiness ? AppColors.accent : AppColors.textSecondary,
+                size: 19,
+                color: isBusiness
+                    ? AppColors.accent
+                    : isPersonal
+                    ? AppColors.textSecondary
+                    : AppColors.warn,
               ),
             ),
             const SizedBox(width: 12),
@@ -477,15 +461,13 @@ class _TripTile extends ConsumerWidget {
                             : 'Needs a category'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                    style: t.titleSmall?.copyWith(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${shortDate(trip.startedAt)} · ${timeOfDay(trip.startedAt)} · '
+                    '${shortDate(trip.startedAt)} \u00B7 ${timeOfDay(trip.startedAt)} \u00B7 '
                     '${miles(trip.distanceMiles)}',
-                    style: t.bodySmall?.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
+                    style: AppType.caption,
                   ),
                 ],
               ),
@@ -494,19 +476,21 @@ class _TripTile extends ConsumerWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
+                // Money is white everywhere; business rows are told apart by
+                // the icon tile and the rate, not by a colored number.
                 Text(
                   money(trip.deductionUsd),
                   style: t.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: isBusiness
-                        ? AppColors.accent
+                        ? AppColors.money
                         : AppColors.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  centsPerMile(trip.ratePerMile),
-                  style: t.bodySmall?.copyWith(color: AppColors.textSecondary),
+                  '${centsPerMile(trip.ratePerMile)}/mi',
+                  style: AppType.caption.copyWith(color: AppColors.textMuted),
                 ),
               ],
             ),
@@ -521,7 +505,7 @@ class _TripTile extends ConsumerWidget {
     padding: const EdgeInsets.symmetric(horizontal: 24),
     decoration: BoxDecoration(
       color: AppColors.accentDim,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(18),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -532,7 +516,7 @@ class _TripTile extends ConsumerWidget {
           label,
           style: const TextStyle(
             color: AppColors.accent,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ],
