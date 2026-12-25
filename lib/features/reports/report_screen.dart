@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:in_app_review/in_app_review.dart';
 
 import '../../core/format.dart';
 import '../../core/theme.dart';
@@ -182,6 +183,76 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
 
   TextStyle? _kicker(TextTheme t) => AppType.label;
 
+  /// Post-use star prompt (1-5). 4-5 stars -> Google Play in-app review;
+  /// 1-3 stars stay in-app (never push unhappy users to the store).
+  Future<void> _promptStars() async {
+    int picked = 0;
+    final result = await showModalBottomSheet<int>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'MileLog, 별로 몇 개?',
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    for (var i = 1; i <= 5; i++)
+                      IconButton(
+                        iconSize: 48,
+                        icon: Icon(
+                          i <= picked ? Icons.star : Icons.star_border,
+                          color: Colors.amberAccent,
+                        ),
+                        onPressed: () => setSheet(() => picked = i),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('나중에'),
+                    ),
+                    const SizedBox(width: 12),
+                    FilledButton(
+                      onPressed: picked == 0
+                          ? null
+                          : () => Navigator.pop(ctx, picked),
+                      child: const Text('평가 보내기'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (result == null || !mounted) return;
+    if (result >= 4) {
+      try {
+        final review = InAppReview.instance;
+        if (await review.isAvailable()) {
+          await review.requestReview();
+        } else {
+          await review.openStoreListing();
+        }
+      } catch (_) {
+        // Play not present (sideloaded build): keep the in-app rating only.
+      }
+    }
+  }
+
   Future<void> _export({required bool pdf}) async {
     // Exports are the paid feature: the data stays free, the paperwork does not.
     if (!ref.read(entitlementProvider.notifier).canExport) {
@@ -213,6 +284,9 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('No app available to share the file.')),
         );
+      } else {
+        // Post-use moment: the export succeeded -> ask for stars right away.
+        await _promptStars();
       }
     } catch (e) {
       if (!mounted) return;
