@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' show Value;
 
 import '../domain/tax/deduction_calculator.dart';
 import '../domain/tracking/tracking_enums.dart';
+import '../domain/trips/trip_classifier.dart';
 import '../domain/tracking/trip_draft.dart';
 import 'app_database.dart';
 import 'saved_place_dao.dart';
@@ -38,7 +39,30 @@ class TripRepository {
       endedAt: draft.endedAt,
       miles: draft.distanceMiles,
     );
-    final auto = await places.classifyPoint(draft.end.lat, draft.end.lng);
+    var auto = await places.classifyPoint(draft.end.lat, draft.end.lng);
+    // Saved-place rule missed -> try the driver's own history (same time of
+    // day, same weekday/weekend). Transparent 70% rule; null keeps unclassified.
+    if (auto == null) {
+      final history = await dao.recent(limit: 200);
+      auto = const TripClassifier().suggest(
+        TripRow(
+          id: '',
+          startedAt: draft.startedAt,
+          endedAt: draft.endedAt,
+          distanceMiles: draft.distanceMiles,
+          startLat: draft.start.lat,
+          startLng: draft.start.lng,
+          endLat: draft.end.lat,
+          endLng: draft.end.lng,
+          category: TripCategory.unclassified,
+          ratePerMile: 0,
+          deductionUsd: 0,
+          detectionSource: DetectionSource.activity,
+          autoClassified: false,
+        ),
+        history,
+      );
+    }
     final category = auto ?? TripCategory.unclassified;
     final id = newId();
 

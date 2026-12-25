@@ -225,6 +225,9 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                     ),
                     const SizedBox(width: 12),
                     FilledButton(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(120, 48),
+                      ),
                       onPressed: picked == 0
                           ? null
                           : () => Navigator.pop(ctx, picked),

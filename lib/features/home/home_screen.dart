@@ -455,9 +455,13 @@ class _TripTile extends ConsumerWidget {
                   Text(
                     trip.purposeNote ??
                         (isBusiness
-                            ? 'Business drive'
+                            ? (trip.autoClassified
+                                ? 'Business drive · auto'
+                                : 'Business drive')
                             : isPersonal
-                            ? 'Personal drive'
+                            ? (trip.autoClassified
+                                ? 'Personal drive · auto'
+                                : 'Personal drive')
                             : 'Needs a category'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
